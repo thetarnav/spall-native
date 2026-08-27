@@ -2057,7 +2057,7 @@ process_inputs :: proc(trace: ^Trace, dt: f64, ui_state: ^UIState) -> (i64, i64,
 		}
 
 		if did_pan {
-			pan_delta = mouse_pos - last_mouse_pos
+			pan_delta = mouse_pos - last_mouse_pos.(Vec2)
 		}
 
 		if is_down_mouse() && !is_down_shift() {

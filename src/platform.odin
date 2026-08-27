@@ -1,7 +1,6 @@
 package main
 
 import "core:strings"
-import "core:time"
 import "core:os"
 import k2 "../karl2d"
 
@@ -22,62 +21,6 @@ get_clipboard :: proc() -> string {
 }
 
 set_clipboard :: proc(text: string) {
-}
-
-mouse_down :: proc(x, y: f64) {
-	mouse_pos = Vec2{x, y}
-
-	if frame_count != last_frame_count {
-		last_mouse_pos = mouse_pos
-		last_frame_count = frame_count
-	}
-
-	clicked = true
-	clicked_pos = mouse_pos
-
-	cur_time := time.tick_now()
-	time_diff := time.tick_diff(clicked_t, cur_time)
-	click_window := time.duration_milliseconds(time_diff)
-	double_click_window_ms := 400.0
-
-	if click_window < double_click_window_ms {
-		double_clicked = true
-	} else {
-		double_clicked = false
-	}
-	clicked_t = cur_time
-}
-
-mouse_up :: proc(x, y: f64) {
-
-	if frame_count != last_frame_count {
-		last_mouse_pos = mouse_pos
-		last_frame_count = frame_count
-	}
-
-	mouse_pos = Vec2{x, y}
-}
-
-mouse_moved :: proc(x, y: f64) {
-	if frame_count != last_frame_count {
-		last_mouse_pos = mouse_pos
-		last_frame_count = frame_count
-	}
-
-	mouse_pos = Vec2{x, y}
-}
-
-mouse_scroll :: proc(y: f64) {
-    y := y
-    when ODIN_OS == .Darwin {
-        y *= -15
-    } else {
-        y *= -100
-    }
-	if is_down_ctrl() {
-		y *= 10
-	}
-	scroll_val_y += y
 }
 
 // Text callers predate Karl2D and do not receive a context.  The lifecycle

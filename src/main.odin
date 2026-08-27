@@ -16,13 +16,13 @@ import k2 "../karl2d"
 
 // input state
 clicked:             bool
+clicked_pos:         Vec2
 double_clicked:      bool
-clicked_t:           time.Tick
+clicked_t:           time.Time
 is_hovering:         bool
 
-last_mouse_pos:      Vec2
 mouse_pos:           Vec2
-clicked_pos:         Vec2
+last_mouse_pos:      Maybe(Vec2)
 scroll_val_y:        f64
 
 cam := Camera{0, 0, 0, 1, 1}
@@ -241,7 +241,7 @@ main :: proc() {
 		}
 	}
 
-	clicked_t = time.tick_now()
+	clicked_t = time.now()
 	ui_state.ui_mode = open_mode
 
 	thread_count := 1//max(os.processor_core_count() - 1, 1)
@@ -284,6 +284,7 @@ main :: proc() {
 			is_hovering              = false
 			ui_state.render_one_more = false
 			frame_count             += 1
+			last_mouse_pos           = mouse_pos
 			free_all(context.temp_allocator)
 		}
 
@@ -336,23 +337,29 @@ main :: proc() {
 				break main_loop
 
 			case k2.Event_Mouse_Move:
-				p := karl2d_coords_physical_to_logical(karl2d_current_coords(&gfx), Vec2(ev.position))
-				mouse_moved(p.x, p.y)
-
-			case k2.Event_Mouse_Button_Went_Up:
-				if ev.button == .Left {
-					p := karl2d_coords_physical_to_logical(karl2d_current_coords(&gfx), Vec2(k2.get_mouse_position()))
-					mouse_up(p.x, p.y)
-				}
-
+				mouse_pos = karl2d_coords_physical_to_logical(karl2d_current_coords(&gfx), Vec2(ev.position))
 			case k2.Event_Mouse_Button_Went_Down:
 				if ev.button == .Left {
-					p := karl2d_coords_physical_to_logical(karl2d_current_coords(&gfx), Vec2(k2.get_mouse_position()))
-					mouse_down(p.x, p.y)
+					cur_time  := time.now()
+					time_diff := time.diff(clicked_t, cur_time)
+
+					double_clicked = time.duration_milliseconds(time_diff) < 400.0
+					clicked_pos    = mouse_pos
+					clicked        = true
+					clicked_t      = cur_time
 				}
 
 			case k2.Event_Mouse_Wheel:
-				mouse_scroll(f64(ev.delta))
+				y := f64(ev.delta)
+				when ODIN_OS == .Darwin {
+					y *= -15
+				} else {
+					y *= -100
+				}
+				if is_down_ctrl() {
+					y *= 10
+				}
+				scroll_val_y += y
 
 			case k2.Event_Key_Went_Down,
 				 k2.Event_Key_Repeat:
