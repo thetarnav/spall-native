@@ -15,18 +15,10 @@ import k2 "../karl2d"
 
 
 // input state
-is_mouse_down:       bool
-was_mouse_down:      bool
 clicked:             bool
 double_clicked:      bool
 clicked_t:           time.Tick
-mouse_up_now:        bool
 is_hovering:         bool
-
-alt_down:            bool
-shift_down:          bool
-ctrl_down:           bool
-super_down:          bool
 
 last_mouse_pos:      Vec2
 mouse_pos:           Vec2
@@ -290,8 +282,6 @@ main :: proc() {
 			clicked                  = false
 			double_clicked           = false
 			is_hovering              = false
-			was_mouse_down           = false
-			mouse_up_now             = false
 			ui_state.render_one_more = false
 			frame_count             += 1
 			free_all(context.temp_allocator)
@@ -374,18 +364,9 @@ main :: proc() {
 				}
 
 				#partial switch key {
-				case .Left_Shift:    shift_down = true
-				case .Right_Shift:   shift_down = true
-				case .Left_Control:  ctrl_down  = true
-				case .Right_Control: ctrl_down  = true
-				case .Left_Alt:      alt_down   = true
-				case .Right_Alt:     alt_down   = true
-				case .Left_Super:    super_down = true
-				case .Right_Super:   super_down = true
-
 				case .F11: should_toggle_fullscreen = true
 				case .Enter:
-					if alt_down {
+					if is_down_alt() {
 						should_toggle_fullscreen = true
 					}
 				case .Backspace:
@@ -397,7 +378,7 @@ main :: proc() {
 				case .Tab:
 					if capture_text {
 						selected_box.focus = false
-						if shift_down {
+						if is_down_shift() {
 							selected_box = selected_box.prev
 						} else {
 							selected_box = selected_box.next
@@ -421,7 +402,7 @@ main :: proc() {
 						selected_box.cursor = len(selected_box.b.buf)
 					}
 				case .V:
-					if capture_text && (ctrl_down || super_down) {
+					if capture_text && (is_down_ctrl() || is_down_super()) {
 						path := get_clipboard()
 						defer delete(path)
 						strings.builder_reset(&selected_box.b)
@@ -429,21 +410,9 @@ main :: proc() {
 						selected_box.cursor = len(selected_box.b.buf)
 					}
 				case .R:
-					if !capture_text && (ctrl_down || super_down) {
+					if !capture_text && (is_down_ctrl() || is_down_super()) {
 						load_trace(&loader, trace, &ui_state, strings.clone(trace.file_name))
 					}
-				}
-
-			case k2.Event_Key_Went_Up:
-				#partial switch ev.key {
-				case .Left_Shift:    shift_down = false
-				case .Right_Shift:   shift_down = false
-				case .Left_Control:  ctrl_down  = false
-				case .Right_Control: ctrl_down  = false
-				case .Left_Alt:      alt_down   = false
-				case .Right_Alt:     alt_down   = false
-				case .Left_Super:    super_down = false
-				case .Right_Super:   super_down = false
 				}
 
 			case k2.Event_Screen_Resize:

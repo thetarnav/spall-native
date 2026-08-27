@@ -899,19 +899,19 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 
 							if pt_in_rect(mouse_pos, inner_flamegraph_rect) && pt_in_rect(mouse_pos, dr) {
 								set_cursor(gfx, "pointer")
-								if !rendered_rect_tooltip && !shift_down {
+								if !rendered_rect_tooltip && !is_down_shift() {
 									rect_tooltip_pos = Vec2{dr.x, dr.y}
 									rect_tooltip_rect = {i64(p_idx), i64(t_idx), i64(d_idx), i64(e_idx)}
 									rendered_rect_tooltip = true
 								}
 
-								if clicked && !shift_down {
+								if clicked && !is_down_shift() {
 									trace.stats.pressed_event = {i64(p_idx), i64(t_idx), i64(d_idx), i64(e_idx)}
 								}
-								if mouse_up_now && !shift_down {
+								if went_up_mouse() && !is_down_shift() {
 									trace.stats.released_event = {i64(p_idx), i64(t_idx), i64(d_idx), i64(e_idx)}
 								}
-								if double_clicked && !shift_down {
+								if double_clicked && !is_down_shift() {
 									trace.zoom_event = {i64(p_idx), i64(t_idx), i64(d_idx), i64(e_idx)}
 								}
 							}
@@ -1369,11 +1369,11 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		ui_state.resizing_pane = true
 		ui_state.grip_delta = clicked_pos.y - tab_handle_rect.y
 	}
-	if is_mouse_down && ui_state.resizing_pane {
+	if is_down_mouse() && ui_state.resizing_pane {
 		pos_y := max((ui_state.header_rect.y + ui_state.header_rect.h), mouse_pos.y - ui_state.grip_delta)
 		ui_state.info_pane_height = max(ui_state.height - pos_y, tab_rect.h)
 	}
-	if mouse_up_now && ui_state.resizing_pane {
+	if went_up_mouse() && ui_state.resizing_pane {
 		ui_state.resizing_pane = false
 	}
 
@@ -1831,7 +1831,7 @@ process_multiselect :: proc(gfx: ^GFX_Context, trace: ^Trace, pan_delta: Vec2, d
 	inner_flamegraph_rect := ui_state.inner_flamegraph_rect
 
 	// Handle single-select
-	if mouse_up_now && !did_pan && pt_in_rect(clicked_pos, inner_flamegraph_rect) && trace.stats.pressed_event == trace.stats.released_event && !shift_down {
+	if went_up_mouse() && !did_pan && pt_in_rect(clicked_pos, inner_flamegraph_rect) && trace.stats.pressed_event == trace.stats.released_event && !is_down_shift() {
 		trace.stats.selected_event = trace.stats.released_event
 		clicked_on_rect = true
 		ui_state.multiselecting = false
@@ -1839,7 +1839,7 @@ process_multiselect :: proc(gfx: ^GFX_Context, trace: ^Trace, pan_delta: Vec2, d
 	}
 
 	// Handle de-select
-	if mouse_up_now && !did_pan && pt_in_rect(clicked_pos, inner_flamegraph_rect) && !clicked_on_rect && !shift_down {
+	if went_up_mouse() && !did_pan && pt_in_rect(clicked_pos, inner_flamegraph_rect) && !clicked_on_rect && !is_down_shift() {
 		trace.stats.selected_event = empty_event
 		non_zero_resize(&trace.stats.selected_ranges, 0)
 
@@ -1850,7 +1850,7 @@ process_multiselect :: proc(gfx: ^GFX_Context, trace: ^Trace, pan_delta: Vec2, d
 	}
 
 	// user wants to multi-select
-	if is_mouse_down && shift_down {
+	if is_down_mouse() && is_down_shift() {
 		ui_state.multiselecting = true
 
 		// cap multi-select box at graph edges
@@ -2048,7 +2048,7 @@ process_inputs :: proc(trace: ^Trace, dt: f64, ui_state: ^UIState) -> (i64, i64,
 		min_x_pan := min(-20 * em + full_flamegraph_rect.w + -(f64(trace_duration)) * cam.target_scale, max_x_pan)
 
 		// compute pan, scale + scroll
-		if is_mouse_down || mouse_up_now {
+		if is_down_mouse() || went_up_mouse() {
 			MIN_PAN :: 5
 			pan_dist := distance(mouse_pos, clicked_pos)
 			if pan_dist > MIN_PAN {
@@ -2060,7 +2060,7 @@ process_inputs :: proc(trace: ^Trace, dt: f64, ui_state: ^UIState) -> (i64, i64,
 			pan_delta = mouse_pos - last_mouse_pos
 		}
 
-		if is_mouse_down && !shift_down {
+		if is_down_mouse() && !is_down_shift() {
 			if pt_in_rect(clicked_pos, padded_flamegraph_rect) {
 
 				if cam.target_pan_x < min_x_pan {
@@ -2098,21 +2098,21 @@ process_inputs :: proc(trace: ^Trace, dt: f64, ui_state: ^UIState) -> (i64, i64,
 		cam.pan.y = cam.pan.y + (cam.vel.y * dt)
 		cam.vel *= math.pow(0.0001, dt)
 
-		edge_sproing : f64 = 0.0001
-		if cam.pan.y < min_y_pan && !is_mouse_down {
+		edge_sproing: f64 = 0.0001
+		if cam.pan.y < min_y_pan && !is_down_mouse() {
 			cam.pan.y = min_y_pan + (cam.pan.y - min_y_pan) * math.pow(edge_sproing, dt)
 			cam.vel.y *= math.pow(0.0001, dt)
 		}
-		if cam.pan.y > max_y_pan && !is_mouse_down {
+		if cam.pan.y > max_y_pan && !is_down_mouse() {
 			cam.pan.y = max_y_pan + (cam.pan.y - max_y_pan) * math.pow(edge_sproing, dt)
 			cam.vel.y *= math.pow(0.0001, dt)
 		}
 
-		if cam.target_pan_x < min_x_pan && !is_mouse_down {
+		if cam.target_pan_x < min_x_pan && !is_down_mouse() {
 			cam.target_pan_x = min_x_pan + (cam.target_pan_x - min_x_pan) * math.pow(edge_sproing, dt)
 			cam.vel.x *= math.pow(0.0001, dt)
 		}
-		if cam.target_pan_x > max_x_pan && !is_mouse_down {
+		if cam.target_pan_x > max_x_pan && !is_down_mouse() {
 			cam.target_pan_x = max_x_pan + (cam.target_pan_x - max_x_pan) * math.pow(edge_sproing, dt)
 			cam.vel.x *= math.pow(0.0001, dt)
 		}

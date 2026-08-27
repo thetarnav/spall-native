@@ -25,7 +25,6 @@ set_clipboard :: proc(text: string) {
 }
 
 mouse_down :: proc(x, y: f64) {
-	is_mouse_down = true
 	mouse_pos = Vec2{x, y}
 
 	if frame_count != last_frame_count {
@@ -50,9 +49,6 @@ mouse_down :: proc(x, y: f64) {
 }
 
 mouse_up :: proc(x, y: f64) {
-	is_mouse_down = false
-	was_mouse_down = true
-	mouse_up_now = true
 
 	if frame_count != last_frame_count {
 		last_mouse_pos = mouse_pos
@@ -78,7 +74,7 @@ mouse_scroll :: proc(y: f64) {
     } else {
         y *= -100
     }
-	if ctrl_down {
+	if is_down_ctrl() {
 		y *= 10
 	}
 	scroll_val_y += y

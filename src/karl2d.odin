@@ -69,6 +69,14 @@ update_frontend :: proc(gfx: ^GFX_Context) -> bool {
 	return running
 }
 
+is_down_mouse   :: proc () -> bool {return k2.mouse_button_is_held(.Left)}
+went_down_mouse :: proc () -> bool {return k2.mouse_button_went_down(.Left)}
+went_up_mouse   :: proc () -> bool {return k2.mouse_button_went_up(.Left)}
+is_down_alt     :: proc () -> bool {return k2.key_is_held(.Left_Alt)     || k2.key_is_held(.Right_Alt)}
+is_down_shift   :: proc () -> bool {return k2.key_is_held(.Left_Shift)   || k2.key_is_held(.Right_Shift)}
+is_down_ctrl    :: proc () -> bool {return k2.key_is_held(.Left_Control) || k2.key_is_held(.Right_Control)}
+is_down_super   :: proc () -> bool {return k2.key_is_held(.Left_Super)   || k2.key_is_held(.Right_Super)}
+
 set_fullscreen :: proc(gfx: ^GFX_Context, fullscreen: bool) -> (width, height: int) {
 	mode := k2.Window_Mode.Windowed
 	if fullscreen { mode = .Borderless_Fullscreen }
