@@ -2,12 +2,13 @@ package main
 
 import "core:time"
 import "core:fmt"
+import la "core:math/linalg"
 
 import k2 "../karl2d"
 
 // Sole Spall-facing Karl2D boundary.
 
-create_context :: proc(title: string, width, height: int) -> (gfx: GFX_Context, scale: f64, out_width, out_height: f64) {
+create_context :: proc(title: string, width, height: int) -> (gfx: GFX_Context) {
 	k2.init(width, height, title, options={
         window_mode = .Windowed_Resizable,
     })
@@ -23,9 +24,6 @@ create_context :: proc(title: string, width, height: int) -> (gfx: GFX_Context, 
 	platform_fonts = gfx.fonts
 	platform_font_scale = gfx.window_scale
 	platform_frontend_ready = true
-	scale = gfx.window_scale
-	out_width = f64(gfx.physical_width)
-	out_height = f64(gfx.physical_height)
 	return
 }
 
@@ -60,7 +58,7 @@ get_events :: proc (gfx: ^GFX_Context, block: bool) -> (events: []k2.Event, ok: 
 }
 
 karl2d_current_coords :: proc(gfx: ^GFX_Context) -> Karl2D_Coords {
-	return karl2d_coords_make(gfx.physical_width, gfx.physical_height, gfx.window_scale)
+	return karl2d_coords_make(Vec2i(gfx.physical_size), gfx.window_scale)
 }
 
 update_frontend :: proc(gfx: ^GFX_Context) -> bool {
@@ -77,13 +75,12 @@ is_down_shift   :: proc () -> bool {return k2.key_is_held(.Left_Shift)   || k2.k
 is_down_ctrl    :: proc () -> bool {return k2.key_is_held(.Left_Control) || k2.key_is_held(.Right_Control)}
 is_down_super   :: proc () -> bool {return k2.key_is_held(.Left_Super)   || k2.key_is_held(.Right_Super)}
 
-set_fullscreen :: proc(gfx: ^GFX_Context, fullscreen: bool) -> (width, height: int) {
+set_fullscreen :: proc(gfx: ^GFX_Context, fullscreen: bool) {
 	mode := k2.Window_Mode.Windowed
 	if fullscreen { mode = .Borderless_Fullscreen }
 	k2.set_window_mode(mode)
 	gfx.fullscreen = fullscreen
 	karl2d_coords_refresh_gfx(gfx)
-	return gfx.physical_width, gfx.physical_height
 }
 
 set_cursor :: proc(gfx: ^GFX_Context, name: string) {
@@ -99,43 +96,37 @@ reset_cursor :: proc(gfx: ^GFX_Context) {
 
 // Physical dimensions are drawable pixels; logical dimensions are UI units.
 Karl2D_Coords :: struct {
-	physical_width:  int,
-	physical_height: int,
-	logical_width:   f64,
-	logical_height:  f64,
+	physical_size:   Vec2i,
+	logical_size:    Vec2,
 	window_scale:    f64,
 }
 
-karl2d_coords_make :: proc(physical_width, physical_height: int, window_scale: f64) -> Karl2D_Coords {
+karl2d_coords_make :: proc(physical_size: Vec2i, window_scale: f64) -> Karl2D_Coords {
 	coords := Karl2D_Coords{}
-	karl2d_coords_update(&coords, physical_width, physical_height, window_scale)
+	karl2d_coords_update(&coords, physical_size, window_scale)
 	return coords
 }
 
-karl2d_coords_update :: proc(coords: ^Karl2D_Coords, physical_width, physical_height: int, window_scale: f64) {
-	coords.physical_width  = max(0, physical_width)
-	coords.physical_height = max(0, physical_height)
-	coords.window_scale    = window_scale > 0 ? window_scale : 1.0
-	coords.logical_width   = f64(coords.physical_width) / coords.window_scale
-	coords.logical_height  = f64(coords.physical_height) / coords.window_scale
+karl2d_coords_update :: proc(coords: ^Karl2D_Coords, physical_size: Vec2i, window_scale: f64) {
+	coords.physical_size = la.max(physical_size, 0)
+	coords.window_scale  = window_scale > 0 ? window_scale : 1.0
+	coords.logical_size  = Vec2(coords.physical_size) / coords.window_scale
 }
 
-karl2d_coords_update_gfx :: proc(gfx: ^GFX_Context, physical_width, physical_height: int, window_scale: f64) {
-	karl2d_coords_update_gfx_fields(gfx, physical_width, physical_height, window_scale)
+karl2d_coords_update_gfx :: proc(gfx: ^GFX_Context, physical_size: Vec2i, window_scale: f64) {
+	karl2d_coords_update_gfx_fields(gfx, physical_size, window_scale)
 }
 
-karl2d_coords_update_gfx_fields :: proc(gfx: ^GFX_Context, physical_width, physical_height: int, window_scale: f64) {
-	coords := karl2d_coords_make(physical_width, physical_height, window_scale)
-	gfx.physical_width = coords.physical_width
-	gfx.physical_height = coords.physical_height
-	gfx.logical_width = coords.logical_width
-	gfx.logical_height = coords.logical_height
-	gfx.window_scale = coords.window_scale
+karl2d_coords_update_gfx_fields :: proc(gfx: ^GFX_Context, physical_size: Vec2i, window_scale: f64) {
+	coords := karl2d_coords_make(physical_size, window_scale)
+	gfx.physical_size   = coords.physical_size
+	gfx.logical_size    = coords.logical_size
+	gfx.window_scale    = coords.window_scale
 	platform_font_scale = coords.window_scale
 }
 
 karl2d_coords_refresh_gfx :: proc(gfx: ^GFX_Context) {
-	karl2d_coords_update_gfx(gfx, k2.get_screen_width(), k2.get_screen_height(), f64(k2.get_window_scale()))
+	karl2d_coords_update_gfx(gfx, Vec2i(k2.get_screen_size()), f64(k2.get_window_scale()))
 }
 
 karl2d_coords_logical_to_physical :: proc(coords: Karl2D_Coords, logical: Vec2) -> Vec2 {

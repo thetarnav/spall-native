@@ -7,6 +7,7 @@ import "core:container/lru"
 import k2 "../karl2d"
 
 Vec2  :: [2]f64
+Vec2i :: [2]int
 Vec3  :: [3]f64
 FVec3 :: [3]f32
 BVec4 :: [4]u8
@@ -16,10 +17,8 @@ BVec4 :: [4]u8
 // `karl2d_state` and every font handle become invalid before shutdown completes. `service_state` is
 // retained OS-service state and is not owned by Karl2D.
 GFX_Context :: struct {
-	logical_width:  f64,
-	logical_height: f64,
-	physical_width: int,
-	physical_height: int,
+	physical_size:  Vec2i,
+	logical_size:   Vec2,
 	window_scale:   f64,
 	fullscreen:     bool,
 

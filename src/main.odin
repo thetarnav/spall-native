@@ -264,9 +264,7 @@ main :: proc() {
 
 	set_color_mode(false, true)
 
-	gfx: GFX_Context
-	width, height: f64
-	gfx, dpr, width, height = create_context("spall", 1280, 720)
+	gfx := create_context("spall", 1280, 720)
 
 	ch_width = measure_text("a", .PSize, .MonoFont)
 
@@ -423,14 +421,10 @@ main :: proc() {
 				}
 
 			case k2.Event_Screen_Resize:
-				width  = f64(ev.width)
-				height = f64(ev.height)
-				karl2d_coords_update_gfx(&gfx, ev.width, ev.height, gfx.window_scale)
+				karl2d_coords_update_gfx(&gfx, {ev.width, ev.height}, gfx.window_scale)
 
 			case k2.Event_Window_Scale_Changed:
-				width  = f64(ev.screen_width)
-				height = f64(ev.screen_height)
-				karl2d_coords_update_gfx(&gfx, ev.screen_width, ev.screen_height, f64(ev.scale))
+				karl2d_coords_update_gfx(&gfx, {ev.screen_width, ev.screen_height}, f64(ev.scale))
 
 			// TODO: file drop
             // case .FileDropped:
@@ -464,15 +458,13 @@ main :: proc() {
 
 		if should_toggle_fullscreen {
 			fullscreen = !fullscreen
-			w, h := set_fullscreen(&gfx, fullscreen)
-			width = f64(w)
-			height = f64(h)
+			set_fullscreen(&gfx, fullscreen)
 		}
 
 		k2.clear(bg_color2)
 
-		ui_state.height = height / dpr
-		ui_state.width  = width / dpr
+		ui_state.height = gfx.logical_size.y
+		ui_state.width  = gfx.logical_size.x
 
 		header_height   := 3 * em
 		spall_x_pad     := 3 * em
