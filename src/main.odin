@@ -66,7 +66,6 @@ build_hash := 0
 enable_debug := false
 fps_history: queue.Queue(f64)
 
-t:                f64
 multiselect_t:    f64
 greyanim_t:       f32
 greymotion:       f32
@@ -272,10 +271,7 @@ main :: proc() {
 	next_line(&ui_state.line_height, em)
 	ui_state.info_pane_height = (ui_state.line_height * 12)
 
-	start_tick := time.tick_now()
-	last_tick: time.Tick
-	awake := true
-	was_sleeping := false
+	awake, was_sleeping: bool
 	main_loop: for {
 		defer {
 			clicked                  = false
@@ -287,12 +283,9 @@ main :: proc() {
 			free_all(context.temp_allocator)
 		}
 
-		cur_tick := time.tick_now()
-		duration := time.tick_since(start_tick)
-		t = time.duration_milliseconds(duration)
+		events := get_events(block=!awake) or_break main_loop
 
-		dt := time.duration_seconds(time.tick_diff(last_tick, cur_tick))
-		last_tick = cur_tick
+		dt := f64(k2.get_frame_time())
 
 		if queue.len(fps_history) > 100 do queue.pop_front(&fps_history)
 		queue.push_back(&fps_history, 1 / dt)
@@ -321,7 +314,6 @@ main :: proc() {
 			selected_box = &ui_state.textboxes[selected_box_id]
 		}
 
-		events := get_events(block=!awake) or_break main_loop
 		event_loop: for event in events {
 
 			if !awake {

@@ -2340,7 +2340,7 @@ draw_trace_view :: proc( trace: ^Trace, ui_state: ^UIState, dt: f64) {
 		}
 
 		// update animation timers
-		greyanim_t = f32((t - multiselect_t) * 5)
+		greyanim_t = f32((dt*1000 - multiselect_t) * 5)
 		greymotion = ease_in_out(greyanim_t)
 
 		defer {
