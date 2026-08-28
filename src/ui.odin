@@ -1,10 +1,10 @@
 package main
 
-import "core:container/queue"
 import "core:time"
 import "core:fmt"
 import "core:math"
 import "core:strings"
+import "core:container/queue"
 import "core:unicode/utf8"
 
 import k2 "../karl2d"

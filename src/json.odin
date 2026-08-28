@@ -3,6 +3,7 @@ package main
 import "core:fmt"
 import "core:slice"
 import "core:mem"
+import "core:container/queue"
 import "core:encoding/json"
 import "core:os"
 
@@ -36,7 +37,7 @@ ProfileState :: struct {
 	tid: u32,
 	time: i64,
 	nodes: map[i64]SampleNode,
-	id_stack: Stack(JS_Sample),
+	id_stack: queue.Queue(JS_Sample),
 }
 
 JSONParser :: struct {
@@ -482,7 +483,7 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 			time = i64(start_time_us * 1000 * trace.stamp_scale),
 			nodes = make(map[i64]SampleNode, 16),
 		}
-		stack_init(&ps.id_stack)
+		queue.init(&ps.id_stack)
 
 		jp.profiles[profile_key] = ps
 	} else if meta_str == "ProfileChunk" {
@@ -497,7 +498,7 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 				time  = ev.timestamp,
 				nodes = make(map[i64]SampleNode, 16),
 			}
-			stack_init(&ps.id_stack)
+			queue.init(&ps.id_stack)
 			jp.profiles[profile_key] = ps
 			profile, _ = &jp.profiles[profile_key]
 		}
@@ -531,7 +532,7 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 			profile.time += i64(f64(delta * 1000) * trace.stamp_scale)
 			stack_top_id : i64 = 0
 			if profile.id_stack.len > 0 {
-				tmp := stack_peek_back(&profile.id_stack)
+				tmp := queue.get(&profile.id_stack, queue.len(profile.id_stack)-1)
 				stack_top_id = tmp.node_id
 			}
 
@@ -551,13 +552,13 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 				_, _, e_idx := json_push_event(trace, ev.process_id, ev.thread_id, &new_event)
 
 				sample := JS_Sample{node_id = cur_sample_id, event_idx = i64(e_idx)}
-				stack_push_back(&profile.id_stack, sample)
+				queue.push(&profile.id_stack, sample)
 			} else {
 				// changing to a new stack
 
 				ancestor_idx := -1
-				for i := 0; i < profile.id_stack.len; i += 1 {
-					tmp := profile.id_stack.arr[i]
+				for i := 0; i < queue.len(profile.id_stack); i += 1 {
+					tmp := queue.get(&profile.id_stack, i)
 					if tmp.node_id == cur_sample_id {
 						ancestor_idx = i
 						break
@@ -572,8 +573,8 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 
 					find_ancestor:
 					for cur_node_id != 0 {
-						for i := profile.id_stack.len - 1; i >= 0; i -= 1 {
-							sample := profile.id_stack.arr[i]
+						for i := queue.len(profile.id_stack) - 1; i >= 0; i -= 1 {
+							sample := queue.get(&profile.id_stack, i)
 							if sample.node_id == cur_node_id {
 								ancestor_idx = i
 								break find_ancestor
@@ -591,8 +592,8 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 					}
 				}
 
-				for i := profile.id_stack.len - 1; i > ancestor_idx; i -= 1 {
-					sample := stack_pop_back(&profile.id_stack)
+				for i := queue.len(profile.id_stack) - 1; i > ancestor_idx; i -= 1 {
+					sample := queue.pop_back(&profile.id_stack)
 					json_patch_end(trace, p_idx, t_idx, sample.event_idx, profile.time)
 				}
 
@@ -611,7 +612,7 @@ process_sample :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 
 					_, _, e_idx := json_push_event(trace, ev.process_id, ev.thread_id, &new_event)
 					sample := JS_Sample{node_id = node_id, event_idx = i64(e_idx)}
-					stack_push_back(&profile.id_stack, sample)
+					queue.push(&profile.id_stack, sample)
 				}
 			}
 		}
@@ -644,7 +645,7 @@ process_event :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 		p_idx, t_idx, e_idx := json_push_event(trace, u32(ev.process_id), u32(ev.thread_id), &new_event)
 
 		thread := &trace.processes[p_idx].threads[t_idx]
-		stack_push_back(&thread.bande_q, e_idx)
+		queue.push(&thread.bande_q, e_idx)
 	case .End:
 		p_idx, ok1 := vh_find(&trace.process_map, u32(ev.process_id))
 		if !ok1 {
@@ -659,7 +660,7 @@ process_event :: proc(trace: ^Trace, jp: ^JSONParser, ev: ^TempEvent) -> bool {
 
 		thread := &trace.processes[p_idx].threads[t_idx]
 		if thread.bande_q.len > 0 {
-			jev_idx := stack_pop_back(&thread.bande_q)
+			jev_idx := queue.pop_back(&thread.bande_q)
 			jev := &thread.events[jev_idx]
 			jev.duration = ev.timestamp - jev.timestamp
 			jev.self_time = jev.duration
@@ -910,8 +911,8 @@ json_parse :: proc (trace: ^Trace, fd: ^os.File) -> bool {
 			continue
 		}
 
-		for i := profile.id_stack.len - 1; i >= 0; i -= 1 {
-			sample := stack_pop_back(&profile.id_stack)
+		for i := queue.len(profile.id_stack) - 1; i >= 0; i -= 1 {
+			sample := queue.pop_back(&profile.id_stack)
 			json_patch_end(trace, p_idx, t_idx, sample.event_idx, profile.time)
 		}
 	}
@@ -1010,8 +1011,8 @@ insertion_sort_events :: proc(events: []Event, max_time: i64) {
 }
 
 json_process_events :: proc(trace: ^Trace) {
-	ev_stack: Stack(int)
-	stack_init(&ev_stack)
+	ev_stack: queue.Queue(int)
+	queue.init(&ev_stack)
 
 	slice.sort_by(trace.global_instants[:], instant_rendersort_proc)
 
@@ -1029,14 +1030,14 @@ json_process_events :: proc(trace: ^Trace) {
 
 			depth_arr := make([dynamic]int, 0, len(tm.events))
 
-			stack_clear(&ev_stack)
+			queue.clear(&ev_stack)
 			for &event, e_idx in tm.events {
 				cur_start := event.timestamp
 				cur_end   := event.timestamp + bound_duration(&event, tm.max_time)
 				if ev_stack.len == 0 {
-					stack_push_back(&ev_stack, e_idx)
+					queue.push(&ev_stack, e_idx)
 				} else {
-					prev_e_idx := stack_peek_back(&ev_stack)
+					prev_e_idx := queue.get(&ev_stack, queue.len(ev_stack)-1)
 					prev_ev := tm.events[prev_e_idx]
 
 					prev_start := prev_ev.timestamp
@@ -1044,28 +1045,28 @@ json_process_events :: proc(trace: ^Trace) {
 
 					// if it fits within the parent
 					if cur_start >= prev_start && cur_end <= prev_end {
-						stack_push_back(&ev_stack, e_idx)
+						queue.push(&ev_stack, e_idx)
 					} else {
 
 						// while it doesn't overlap the parent
 						for ev_stack.len > 0 {
-							prev_e_idx = stack_peek_back(&ev_stack)
+							prev_e_idx = queue.get(&ev_stack, queue.len(ev_stack)-1)
 							prev_ev = tm.events[prev_e_idx]
 
 							prev_start = prev_ev.timestamp
 							prev_end   = prev_ev.timestamp + bound_duration(&prev_ev, tm.max_time)
 
 							if cur_start >= prev_start && cur_end > prev_end {
-								stack_pop_back(&ev_stack)
+								queue.pop_back(&ev_stack)
 							} else {
 								break
 							}
 						}
-						stack_push_back(&ev_stack, e_idx)
+						queue.push(&ev_stack, e_idx)
 					}
 				}
 
-				cur_depth := ev_stack.len - 1
+				cur_depth := queue.len(ev_stack) - 1
 				if cur_depth >= len(tm.depths) {
 					non_zero_append(&tm.depths, Depth{
 						events = make([dynamic]Event),
@@ -1088,7 +1089,7 @@ json_process_events :: proc(trace: ^Trace) {
 			delete(depth_arr)
 		}
 	}
-	stack_free(&ev_stack)
+	queue.destroy(&ev_stack)
 
 	slice.sort_by(trace.processes[:], pid_sort_proc)
 	return

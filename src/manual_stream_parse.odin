@@ -1,8 +1,10 @@
 package main
 
+import "core:container/queue"
 import "core:fmt"
 import "core:mem"
 import "core:os"
+
 import "formats:spall_fmt"
 
 ms_v1_get_next_event :: proc(trace: ^Trace, chunk: []u8, temp_ev: ^TempEvent) -> BinaryState {
@@ -162,7 +164,7 @@ ms_v1_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 			}
 
 			thread := &trace.processes[p_idx].threads[t_idx]
-			stack_push_back(&thread.bande_q, e_idx)
+			queue.push(&thread.bande_q, e_idx)
 			trace.event_count += 1
 		case .End:
 			p_idx, ok1 := vh_find(&trace.process_map, temp_ev.process_id)
@@ -177,7 +179,7 @@ ms_v1_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 
 			thread := &trace.processes[p_idx].threads[t_idx]
 			if thread.bande_q.len > 0 {
-				jev_idx := stack_pop_back(&thread.bande_q)
+				jev_idx := queue.pop_back(&thread.bande_q)
 				thread.current_depth -= 1
 
 				depth := &thread.depths[thread.current_depth]
@@ -189,7 +191,7 @@ ms_v1_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 
 				if thread.bande_q.len > 0 {
 					parent_depth := &thread.depths[thread.current_depth - 1]
-					parent_ev_idx := stack_peek_back(&thread.bande_q)
+					parent_ev_idx := queue.get(&thread.bande_q, queue.len(thread.bande_q)-1)
 
 					pev := &parent_depth.events[parent_ev_idx]
 
@@ -202,9 +204,9 @@ ms_v1_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 	// cleanup unfinished events
 	for &process in trace.processes {
 		for &thread in process.threads {
-			assert(thread.bande_q.len == thread.current_depth)
+			assert(queue.len(thread.bande_q) == thread.current_depth)
 			for thread.current_depth > 0 {
-				jev_idx := stack_pop_back(&thread.bande_q)
+				jev_idx := queue.pop_back(&thread.bande_q)
 				thread.current_depth -= 1
 				ev_depth := thread.current_depth
 
@@ -220,7 +222,7 @@ ms_v1_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 
 				if thread.current_depth > 0 {
 					parent_depth := &thread.depths[ev_depth - 1]
-					parent_ev_idx := stack_peek_back(&thread.bande_q)
+					parent_ev_idx := queue.get(&thread.bande_q, queue.len(thread.bande_q)-1)
 
 					pev := &parent_depth.events[parent_ev_idx]
 					pev.self_time += duration
@@ -293,7 +295,7 @@ ms_v2_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, th
 		append_event(&depth.events, &ev)
 
 		ev_idx := len(depth.events)-1
-		stack_push_back(&thread.bande_q, ev_idx)
+		queue.push(&thread.bande_q, ev_idx)
 		trace.event_count += 1
 
 		p.pos += event_sz + event_tail
@@ -307,7 +309,7 @@ ms_v2_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, th
 		event.time = u64(max(i64(event.time), thread.zero_patchup))
 
 		if thread.bande_q.len > 0 {
-			jev_idx := stack_pop_back(&thread.bande_q)
+			jev_idx := queue.pop_back(&thread.bande_q)
 			thread.current_depth -= 1
 
 			depth := &thread.depths[thread.current_depth]
@@ -324,7 +326,7 @@ ms_v2_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, th
 
 			if thread.bande_q.len > 0 {
 				parent_depth := &thread.depths[thread.current_depth - 1]
-				parent_ev_idx := stack_peek_back(&thread.bande_q)
+				parent_ev_idx := queue.get(&thread.bande_q, queue.len(thread.bande_q)-1)
 
 				pev := &parent_depth.events[parent_ev_idx]
 				pev.self_time += jev.duration
@@ -492,9 +494,9 @@ ms_v2_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 	// cleanup unfinished events
 	for &process in trace.processes {
 		for &thread in process.threads {
-			assert(thread.bande_q.len == thread.current_depth)
+			assert(queue.len(thread.bande_q) == thread.current_depth)
 			for thread.current_depth > 0 {
-				jev_idx := stack_pop_back(&thread.bande_q)
+				jev_idx := queue.pop_back(&thread.bande_q)
 				thread.current_depth -= 1
 				ev_depth := thread.current_depth
 
@@ -510,7 +512,7 @@ ms_v2_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 
 				if thread.current_depth > 0 {
 					parent_depth := &thread.depths[ev_depth - 1]
-					parent_ev_idx := stack_peek_back(&thread.bande_q)
+					parent_ev_idx := queue.get(&thread.bande_q, queue.len(thread.bande_q)-1)
 
 					pev := &parent_depth.events[parent_ev_idx]
 					pev.self_time += duration

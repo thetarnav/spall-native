@@ -8,6 +8,7 @@ import "core:fmt"
 import "core:slice"
 import "core:bytes"
 import "core:container/lru"
+import "core:container/queue"
 import "core:path/filepath"
 import "core:strings"
 import "core:time"
@@ -160,7 +161,7 @@ setup_tid :: proc(trace: ^Trace, p_idx: int, thread_id: u32) -> int {
 free_trace_temps :: proc(trace: ^Trace) {
 	for &process in trace.processes {
 		for &thread in process.threads {
-			stack_free(&thread.bande_q)
+			queue.destroy(&thread.bande_q)
 		}
 		vh_free(&process.thread_map)
 	}
