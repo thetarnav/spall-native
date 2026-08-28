@@ -932,7 +932,7 @@ parse_range_table :: proc(ctx: ^DWARF_Context, cu: ^CU_Unit, val: Attr_Data, sym
 	switch ctx.version {
 	case 5:
 		if len(ctx.sections.rnglists) <= int(ranges_off) {
-			panic("Invalid range offset? %x <= %x\n", len(ctx.sections.rnglists), ranges_off)
+			fmt.panicf("Invalid range offset? %x <= %x\n", len(ctx.sections.rnglists), ranges_off)
 		}
 
 		rnglist := ctx.sections.rnglists[ranges_off:]
@@ -1000,7 +1000,7 @@ parse_range_table :: proc(ctx: ^DWARF_Context, cu: ^CU_Unit, val: Attr_Data, sym
 
 	case 4:
 		if len(ctx.sections.ranges) <= int(ranges_off) {
-			panic("Invalid range offset? %x <= %x\n", len(ctx.sections.ranges), ranges_off)
+			fmt.panicf("Invalid range offset? %x <= %x\n", len(ctx.sections.ranges), ranges_off)
 		}
 
 		ranges := ctx.sections.ranges[ranges_off:]
@@ -1023,7 +1023,7 @@ parse_range_table :: proc(ctx: ^DWARF_Context, cu: ^CU_Unit, val: Attr_Data, sym
 			add_func(bucket, sym_idx, func_base_addr + low_pc, func_base_addr + high_pc, text_skew)
 		}
 	case:
-		panic("Ranges for DWARF %v not supported!\n", ctx.version)
+		fmt.panicf("Ranges for DWARF %v not supported!\n", ctx.version)
 	}
 
 	return true

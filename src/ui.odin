@@ -1,5 +1,7 @@
 package main
 
+import "core:math/linalg"
+import "core:math/ease"
 import "core:time"
 import "core:fmt"
 import "core:math"
@@ -47,7 +49,7 @@ get_event :: proc(trace: ^Trace, ev_id: EventID) -> ^Event {
 set_flamegraph_camera :: proc(trace: ^Trace, ui_state: ^UIState, start_ticks, duration_ticks: i64) {
 	cam.vel = Vec2{}
 
-	cam.current_scale = rescale(1.0, 0, f64(duration_ticks), 0, ui_state.full_flamegraph_rect.w)
+	cam.current_scale = math.remap(1.0, 0, f64(duration_ticks), 0, ui_state.full_flamegraph_rect.w)
 	cam.target_scale = cam.current_scale
 
 	adj_start_ticks := f64(start_ticks - trace.total_min_time)
@@ -65,7 +67,7 @@ reset_flamegraph_camera :: proc(trace: ^Trace, ui_state: ^UIState) {
 
 	side_pad  := 2 * em
 
-	cam.current_scale = rescale(cam.current_scale, start_time, end_time, 0, ui_state.full_flamegraph_rect.w - (side_pad * 2))
+	cam.current_scale = math.remap(cam.current_scale, start_time, end_time, 0, ui_state.full_flamegraph_rect.w - (side_pad * 2))
 	cam.target_scale = cam.current_scale
 
 	cam.pan.x += side_pad
@@ -233,7 +235,7 @@ draw_histogram :: proc(trace: ^Trace, header: string, stat: ^FunctionStats, pos:
 	}
 
 	if len(temp_history) > 1 {
-		avg_offset := rescale(stat.avg_time, f64(stat.min_time), f64(stat.max_time), near_width, far_width)
+		avg_offset := math.remap(stat.avg_time, f64(stat.min_time), f64(stat.max_time), near_width, far_width)
 		draw_line(Vec2{avg_offset, graph_top + graph_edge_pad}, Vec2{avg_offset, graph_bottom - graph_edge_pad}, 1, BVec4{255, 0, 0, 255})
 	}
 }
@@ -273,7 +275,7 @@ draw_graph :: proc(header: string, history: ^queue.Queue(f64), pos: Vec2) {
 
 		high_height := graph_top + graph_edge_pad - (em / 2)
 		low_height := graph_top + graph_size - graph_edge_pad - (em / 2)
-		avg_height := rescale(f64(avg_val), f64(min_val), f64(max_val), low_height, high_height)
+		avg_height := math.remap(f64(avg_val), f64(min_val), f64(max_val), low_height, high_height)
 
 		strings.builder_reset(&b)
 		my_write_float(&b, max_val, 3)
@@ -981,7 +983,7 @@ draw_global_activity :: proc( trace: ^Trace, highlight_start_x, highlight_end_x:
 	minimap_rect := ui_state.minimap_rect
 
 	trace_duration := trace.total_max_time - trace.total_min_time
-	wide_scale_x := rescale(1.0, 0, f64(trace_duration), 0, full_flamegraph_rect.w)
+	wide_scale_x := math.remap(1.0, 0, f64(trace_duration), 0, full_flamegraph_rect.w)
 	layer_count := 1
 	for proc_v, _ in trace.processes {
 		layer_count += len(proc_v.threads)
@@ -1091,7 +1093,7 @@ draw_minimap :: proc( trace: ^Trace, ui_state: ^UIState) {
 
 	mini_rect_height := (em / 2)
 	trace_duration := trace.total_max_time - trace.total_min_time
-	x_scale := rescale(1.0, 0, f64(trace_duration), 0, minimap_rect.w - (2 * minimap_pad))
+	x_scale := math.remap(1.0, 0, f64(trace_duration), 0, minimap_rect.w - (2 * minimap_pad))
 	y_scale := mini_rect_height / ui_state.rect_height
 
 	tree_y : f64 = padded_flamegraph_rect.y - (cam.pan.y * y_scale)
@@ -1254,8 +1256,8 @@ draw_topbars :: proc( trace: ^Trace, start_time, end_time: i64, ui_state: ^UISta
 	draw_line(Vec2{ui_state.side_pad, full_flamegraph_rect.y + flamegraph_toptext_height},
 	Vec2{ui_state.width - minimap_rect.w, full_flamegraph_rect.y + flamegraph_toptext_height}, 1, line_color)
 
-	highlight_start_x := rescale(_start_time, 0, trace_duration, 0, full_flamegraph_rect.w)
-	highlight_end_x   := rescale(_end_time, 0, trace_duration, 0, full_flamegraph_rect.w)
+	highlight_start_x := math.remap(_start_time, 0, trace_duration, 0, full_flamegraph_rect.w)
+	highlight_end_x   := math.remap(_end_time, 0, trace_duration, 0, full_flamegraph_rect.w)
 	highlight_width   := highlight_end_x - highlight_start_x
 	min_highlight     := 5.0
 	if highlight_width < min_highlight {
@@ -1269,7 +1271,7 @@ draw_topbars :: proc( trace: ^Trace, start_time, end_time: i64, ui_state: ^UISta
 	{
 		start_time : i64 = 0
 		end_time   := trace_duration
-		default_scale := rescale(1.0, f64(start_time), f64(end_time), 0, full_flamegraph_rect.w)
+		default_scale := math.remap(1.0, f64(start_time), f64(end_time), 0, full_flamegraph_rect.w)
 
 		mus_range := full_flamegraph_rect.w / default_scale
 		v1 := math.log10(mus_range)
@@ -2047,7 +2049,7 @@ process_inputs :: proc(trace: ^Trace, dt: f64, ui_state: ^UIState) -> (i64, i64,
 		// compute pan, scale + scroll
 		if is_down_mouse() || went_up_mouse() {
 			MIN_PAN :: 5
-			pan_dist := distance(mouse_pos, clicked_pos)
+			pan_dist := linalg.distance(mouse_pos, clicked_pos)
 			if pan_dist > MIN_PAN {
 				did_pan = true
 			}
@@ -2338,7 +2340,7 @@ draw_trace_view :: proc( trace: ^Trace, ui_state: ^UIState, dt: f64) {
 
 		// update animation timers
 		greyanim_t = f32((dt*1000 - multiselect_t) * 5)
-		greymotion = ease_in_out(greyanim_t)
+		greymotion = ease.sine_in_out(greyanim_t)
 
 		defer {
 			trace.stats.released_event = empty_event
@@ -2514,7 +2516,7 @@ draw_trace_loading :: proc( trace: ^Trace, ui_state: ^UIState, dt: f64) {
 	}
 
 	draw_rect(load_box, BVec4{30, 30, 30, 255})
-	chunk_count := int(rescale(f64(offset), 0, f64(size), 0, 100))
+	chunk_count := int(math.remap(f64(offset), 0, f64(size), 0, 100))
 
 	start_x := load_box.x + pad_size
 	start_y := load_box.y + pad_size

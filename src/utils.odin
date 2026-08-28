@@ -1,20 +1,11 @@
 package main
 
 import "base:intrinsics"
-import "core:math/rand"
 import "core:math"
 import "core:fmt"
 import "core:c"
 import "core:strings"
 
-trap :: proc() -> ! {
-	intrinsics.trap()
-}
-
-panic :: proc(fmt_in: string, args: ..any) -> ! {
-	fmt.printf(fmt_in, ..args)
-	intrinsics.trap()
-}
 post_error :: proc(trace: ^Trace, fmt_in: string, args: ..any) {
 	fmt.eprintf(fmt_in, ..args)
 	fmt.eprintf("\n")
@@ -24,42 +15,20 @@ post_error :: proc(trace: ^Trace, fmt_in: string, args: ..any) {
 @(cold)
 push_fatal :: proc(err: SpallError, loc := #caller_location) -> ! {
 	fmt.eprintf("Error: %v | %s\n", err, loc)
-	trap()
+	intrinsics.trap()
 	// os.exit(1)
-}
-
-rand_int :: proc(min, max: int) -> int {
-    return int(rand.int31()) % (max-min) + min
-}
-
-split_u64 :: proc(x: u64) -> (u32, u32) {
-	lo := u32(x)
-	hi := u32(x >> 32)
-	return lo, hi
-}
-
-compose_u64 :: proc(lo, hi: u32) -> (u64) {
-	return u64(hi) << 32 | u64(lo)
-}
-
-rescale :: proc(val, old_min, old_max, new_min, new_max: $T) -> T {
-	old_range := old_max - old_min
-	new_range := new_max - new_min
-	return (((val - old_min) * new_range) / old_range) + new_min
-}
-
-i_round_down :: proc(x, align: $T) -> T {
-	return x - (x %% align)
-}
-
-i_round_up :: proc(x, align: $T) -> T {
-	return ((x + align - 1) / align) * align
 }
 
 div_ceil :: proc(x, y: $T) -> T {
 	return ((x + y) - 1) / y
 }
 
+i_round_down :: proc(x, align: $T) -> T {
+	return x - (x %% align)
+}
+i_round_up :: proc(x, align: $T) -> T {
+	return ((x + align - 1) / align) * align
+}
 f_round_down :: proc(x, align: $T) -> T {
 	return x - math.remainder(x, align)
 }
@@ -94,13 +63,6 @@ rect_in_rect :: proc(a, b: Rect) -> bool {
 	b_bottom := b.y + b.h
 
 	return !(b_left > a_right || a_left > b_right || a_top > b_bottom || b_top > a_bottom)
-}
-
-ease_in :: proc(t: f32) -> f32 {
-	return 1 - math.cos((t * math.PI) / 2)
-}
-ease_in_out :: proc(t: f32) -> f32 {
-    return -(math.cos(math.PI * t) - 1) / 2
 }
 
 ONE_DAY    :: 1000 * 1000 * 1000 * 60 * 60 * 24
@@ -482,16 +444,6 @@ ceil_f64 :: proc(x: f64) -> f64 {
 		return x + y + 1
 	}
 	return x + y
-}
-
-distance :: proc(p1, p2: Vec2) -> f64 {
-	dx := p2.x - p1.x
-	dy := p2.y - p1.y
-	return math.sqrt((dx * dx) + (dy * dy))
-}
-
-geomean :: proc(a, b: f64) -> f64 {
-	return math.sqrt(a * b)
 }
 
 trunc_string :: proc(str: string, pad, max_width: f64) -> string {
