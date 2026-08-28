@@ -15,15 +15,20 @@ import k2 "../karl2d"
 
 
 // input state
-clicked:             bool
-clicked_pos:         Vec2
-double_clicked:      bool
-clicked_t:           time.Time
-is_hovering:         bool
+clicked:        bool
+clicked_pos:    Vec2
+double_clicked: bool
+clicked_t:      time.Time
+is_hovering:    bool
 
-mouse_pos:           Vec2
-last_mouse_pos:      Maybe(Vec2)
-scroll_val_y:        f64
+mouse_pos:      Vec2
+last_mouse_pos: Maybe(Vec2)
+scroll_val_y:   f64
+
+physical_size:  Vec2i
+logical_size:   Vec2
+window_scale:   f64
+fullscreen:     bool
 
 cam := Camera{0, 0, 0, 1, 1}
 
@@ -45,7 +50,6 @@ resort_stats:         bool
 colormode      := ColorMode.Dark
 
 // font data
-dpr:          f64 = 1
 p_height:     f64 = 14
 h1_height:    f64 = 18
 h2_height:    f64 = 16
@@ -56,12 +60,11 @@ h2_font_size: f64 = h2_height
 ch_width:     f64 = 0
 thread_gap:   f64 = 8
 
+fonts:          [FontType]k2.Font
+
 build_hash := 0
 enable_debug := false
 fps_history: queue.Queue(f64)
-
-
-fullscreen := false
 
 t:                f64
 multiselect_t:    f64
@@ -168,7 +171,7 @@ Cmd_Options :: struct {
 // shutdown_runtime owns the application teardown order.  Loader workers and
 // trace storage must be gone before the frontend releases fonts and Karl2D.
 // Keeping this in one path also makes terminal and GUI early exits equivalent.
-shutdown_runtime :: proc(loader: ^Loader, trace: ^Trace, gfx: ^GFX_Context) {
+shutdown_runtime :: proc(loader: ^Loader, trace: ^Trace) {
 	if loader != nil {
 		loader_destroy(loader)
 	}
@@ -178,9 +181,7 @@ shutdown_runtime :: proc(loader: ^Loader, trace: ^Trace, gfx: ^GFX_Context) {
 		free(trace)
 	}
 
-	if gfx != nil {
-		shutdown_context(gfx)
-	}
+	shutdown_context()
 }
 
 main :: proc() {
@@ -253,10 +254,10 @@ main :: proc() {
 		// start_trace is an owned clone. load_trace transfers it to the worker
 		// on success and releases it itself when the request is rejected.
 		if !load_trace(&loader, trace, &ui_state, start_trace) {
-			shutdown_runtime(&loader, trace, nil)
+			shutdown_runtime(&loader, trace)
 			return
 		}
-		shutdown_runtime(&loader, trace, nil)
+		shutdown_runtime(&loader, trace)
 		return
 	}
 	// start_trace ownership transfers to ThreadFileLoadState on submission.
@@ -264,7 +265,7 @@ main :: proc() {
 
 	set_color_mode(false, true)
 
-	gfx := create_context("spall", 1280, 720)
+	create_context("spall", 1280, 720)
 
 	ch_width = measure_text("a", .PSize, .MonoFont)
 
@@ -320,9 +321,7 @@ main :: proc() {
 			selected_box = &ui_state.textboxes[selected_box_id]
 		}
 
-		dpr = gfx.window_scale
-
-		events := get_events(&gfx, block=!awake) or_break main_loop
+		events := get_events(block=!awake) or_break main_loop
 		event_loop: for event in events {
 
 			if !awake {
@@ -335,7 +334,7 @@ main :: proc() {
 				break main_loop
 
 			case k2.Event_Mouse_Move:
-				mouse_pos = karl2d_coords_physical_to_logical(karl2d_current_coords(&gfx), Vec2(ev.position))
+				mouse_pos = karl2d_coords_physical_to_logical(karl2d_current_coords(), Vec2(ev.position))
 			case k2.Event_Mouse_Button_Went_Down:
 				if ev.button == .Left {
 					cur_time  := time.now()
@@ -420,11 +419,9 @@ main :: proc() {
 					}
 				}
 
-			case k2.Event_Screen_Resize:
-				karl2d_coords_update_gfx(&gfx, {ev.width, ev.height}, gfx.window_scale)
-
-			case k2.Event_Window_Scale_Changed:
-				karl2d_coords_update_gfx(&gfx, {ev.screen_width, ev.screen_height}, f64(ev.scale))
+			case k2.Event_Screen_Resize,
+			     k2.Event_Window_Scale_Changed:
+				karl2d_coords_refresh_gfx()
 
 			// TODO: file drop
             // case .FileDropped:
@@ -457,14 +454,13 @@ main :: proc() {
         if !awake do continue main_loop
 
 		if should_toggle_fullscreen {
-			fullscreen = !fullscreen
-			set_fullscreen(&gfx, fullscreen)
+			set_fullscreen(!fullscreen)
 		}
 
 		k2.clear(bg_color2)
 
-		ui_state.height = gfx.logical_size.y
-		ui_state.width  = gfx.logical_size.x
+		ui_state.height = logical_size.y
+		ui_state.width  = logical_size.x
 
 		header_height   := 3 * em
 		spall_x_pad     := 3 * em
@@ -515,15 +511,15 @@ main :: proc() {
 		ui_state.padded_flamegraph_rect.h -= em
 
 		#partial switch ui_state.ui_mode {
-        case .MainMenu:      draw_main_menu(&gfx, trace, &ui_state, dt)
-        case .SampleRunning: draw_sample_running(&gfx, trace, &ui_state, dt)
-        case .TraceLoading:  draw_trace_loading(&gfx, trace, &ui_state, dt)
-        case .TraceView:     draw_trace_view(&gfx, trace, &ui_state,  dt)
+		case .MainMenu:      draw_main_menu(trace, &ui_state, dt)
+		case .SampleRunning: draw_sample_running(trace, &ui_state, dt)
+		case .TraceLoading:  draw_trace_loading(trace, &ui_state, dt)
+		case .TraceView:     draw_trace_view(trace, &ui_state,  dt)
 		}
 
 		// reset the cursor if we're not over a selectable thing
 		if !is_hovering {
-			reset_cursor(&gfx)
+			reset_cursor()
 		}
 
 		// save me my battery, plz
@@ -539,14 +535,11 @@ main :: proc() {
 		k2.present()
 	}
 
-	shutdown_runtime(&loader, trace, &gfx)
+	shutdown_runtime(&loader, trace)
 	queue.destroy(&fps_history)
 }
 
 should_sleep :: proc(cam: ^Camera, ui_state: ^UIState) -> bool {
-
-    // TODO: scaling is causing endless sleep
-    // if true do return false
 
 	PAN_X_EPSILON  :: 0.01
 	PAN_Y_EPSILON  :: 1.0

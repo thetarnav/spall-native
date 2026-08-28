@@ -86,7 +86,7 @@ prev_line :: proc(y: ^f64, h: f64) -> f64 {
 	return res
 }
 
-tooltip :: proc(gfx: ^GFX_Context, pos: Vec2, min_x, max_x: f64, text: string) {
+tooltip :: proc(pos: Vec2, min_x, max_x: f64, text: string) {
 	text_width := measure_text(text, .PSize, .DefaultFont)
 	text_height := get_text_height(.PSize, .DefaultFont)
 
@@ -98,34 +98,34 @@ tooltip :: proc(gfx: ^GFX_Context, pos: Vec2, min_x, max_x: f64, text: string) {
 		tooltip_rect.x = min_x
 	}
 
-	draw_rect(gfx, tooltip_rect, bg_color)
-	draw_rect_outline(gfx, tooltip_rect, 1, line_color)
-	draw_text(gfx, text, Vec2{tooltip_rect.x + (em / 2), tooltip_rect.y + (em / 2)}, .PSize, .DefaultFont, text_color)
+	draw_rect(tooltip_rect, bg_color)
+	draw_rect_outline(tooltip_rect, 1, line_color)
+	draw_text(text, Vec2{tooltip_rect.x + (em / 2), tooltip_rect.y + (em / 2)}, .PSize, .DefaultFont, text_color)
 }
 
-button :: proc(gfx: ^GFX_Context, in_rect: Rect, label_text, tooltip_text: string, font: FontType, min_x, max_x: f64) -> bool {
-	draw_rect(gfx, in_rect, toolbar_button_color)
+button :: proc(in_rect: Rect, label_text, tooltip_text: string, font: FontType, min_x, max_x: f64) -> bool {
+	draw_rect(in_rect, toolbar_button_color)
 	label_width := measure_text(label_text, .PSize, font)
 	label_height := get_text_height(.PSize, font)
-	draw_text(gfx, label_text,
+	draw_text(label_text,
 	Vec2{
 		in_rect.x + (in_rect.w / 2) - (label_width / 2),
 		in_rect.y + (in_rect.h / 2) - (label_height / 2),
 	}, .PSize, font, toolbar_text_color)
 
 	if pt_in_rect(mouse_pos, in_rect) {
-		set_cursor(gfx, "pointer")
+		set_cursor("pointer")
 		if clicked {
 			return true
 		} else if tooltip_text != "" {
 			tip_pos := Vec2{in_rect.x, in_rect.y + in_rect.h + em}
-			tooltip(gfx, tip_pos, min_x, max_x, tooltip_text)
+			tooltip(tip_pos, min_x, max_x, tooltip_text)
 		}
 	}
 	return false
 }
 
-draw_histogram :: proc(gfx: ^GFX_Context, trace: ^Trace, header: string, stat: ^FunctionStats, pos: Vec2, graph_size: f64) {
+draw_histogram :: proc(trace: ^Trace, header: string, stat: ^FunctionStats, pos: Vec2, graph_size: f64) {
 	line_width : f64 = 1
 	graph_edge_pad : f64 = 2 * em
 	line_gap := (em / 1.5)
@@ -158,18 +158,18 @@ draw_histogram :: proc(gfx: ^GFX_Context, trace: ^Trace, header: string, stat: ^
 		rect_tooltip_rect = empty_event
 		rect_tooltip_pos = Vec2{}
 		rendered_rect_tooltip = false
-		reset_cursor(gfx)
+		reset_cursor()
 	}
 
-	draw_rect(gfx, graph_overdraw_rect, bg_color)
-	draw_rect(gfx, Rect{pos.x, graph_top, graph_size, graph_size}, bg_color2)
-	draw_rect_outline(gfx, Rect{pos.x, graph_top, graph_size, graph_size}, 2, outline_color)
+	draw_rect(graph_overdraw_rect, bg_color)
+	draw_rect(Rect{pos.x, graph_top, graph_size, graph_size}, bg_color2)
+	draw_rect_outline(Rect{pos.x, graph_top, graph_size, graph_size}, 2, outline_color)
 
 	header_str := trunc_string(header, (em / 2), graph_size)
 
 	text_render_width := measure_text(header_str, .PSize, .DefaultFont)
 	center_offset := (graph_size / 2) - (text_render_width / 2)
-	draw_text(gfx, header_str, Vec2{pos.x + center_offset, pos.y}, .PSize, .MonoFont, text_color)
+	draw_text(header_str, Vec2{pos.x + center_offset, pos.y}, .PSize, .MonoFont, text_color)
 
 	high_height := graph_top + graph_edge_pad - (em / 2)
 	low_height := graph_bottom - graph_edge_pad - (em / 2)
@@ -191,9 +191,9 @@ draw_histogram :: proc(gfx: ^GFX_Context, trace: ^Trace, header: string, stat: ^
 			my_write_float(&b, cur_y_val, 0)
 			cur_y_str := strings.to_string(b)
 			cur_y_width := measure_text(cur_y_str, .PSize, .DefaultFont) + line_gap
-			draw_text(gfx, cur_y_str, Vec2{(pos.x - 5) - cur_y_width, cur_y_height}, .PSize, .DefaultFont, text_color)
+			draw_text(cur_y_str, Vec2{(pos.x - 5) - cur_y_width, cur_y_height}, .PSize, .DefaultFont, text_color)
 
-			draw_line(gfx, Vec2{pos.x - 5, cur_y_height + (em / 2)}, Vec2{pos.x + 5, cur_y_height + (em / 2)}, 1, graph_color)
+			draw_line(Vec2{pos.x - 5, cur_y_height + (em / 2)}, Vec2{pos.x + 5, cur_y_height + (em / 2)}, 1, graph_color)
 		}
 
 		x_tac_count := 4
@@ -204,9 +204,9 @@ draw_histogram :: proc(gfx: ^GFX_Context, trace: ^Trace, header: string, stat: ^
 
 			cur_x_str := stat_fmt(disp_time(trace, cur_x_val))
 			cur_x_width := measure_text(cur_x_str, .PSize, .DefaultFont)
-			draw_text(gfx, cur_x_str, Vec2{cur_x_pos - (cur_x_width / 2), graph_bottom + 5}, .PSize, .DefaultFont, text_color)
+			draw_text(cur_x_str, Vec2{cur_x_pos - (cur_x_width / 2), graph_bottom + 5}, .PSize, .DefaultFont, text_color)
 
-			draw_line(gfx, Vec2{cur_x_pos, graph_bottom - 5}, Vec2{cur_x_pos, graph_bottom + 5}, 1, graph_color)
+			draw_line(Vec2{cur_x_pos, graph_bottom - 5}, Vec2{cur_x_pos, graph_bottom + 5}, 1, graph_color)
 		}
 	}
 
@@ -228,7 +228,7 @@ draw_histogram :: proc(gfx: ^GFX_Context, trace: ^Trace, header: string, stat: ^
 		point_y := graph_top + graph_size - point_y_offset - graph_edge_pad
 
 		if len(temp_history) > 1  && i > 0 {
-			draw_line(gfx, Vec2{last_x, last_y}, Vec2{point_x, point_y}, line_width, graph_color)
+			draw_line(Vec2{last_x, last_y}, Vec2{point_x, point_y}, line_width, graph_color)
 		}
 
 		last_x = point_x
@@ -237,11 +237,11 @@ draw_histogram :: proc(gfx: ^GFX_Context, trace: ^Trace, header: string, stat: ^
 
 	if len(temp_history) > 1 {
 		avg_offset := rescale(stat.avg_time, f64(stat.min_time), f64(stat.max_time), near_width, far_width)
-		draw_line(gfx, Vec2{avg_offset, graph_top + graph_edge_pad}, Vec2{avg_offset, graph_bottom - graph_edge_pad}, 1, BVec4{255, 0, 0, 255})
+		draw_line(Vec2{avg_offset, graph_top + graph_edge_pad}, Vec2{avg_offset, graph_bottom - graph_edge_pad}, 1, BVec4{255, 0, 0, 255})
 	}
 }
 
-draw_graph :: proc(gfx: ^GFX_Context, header: string, history: ^queue.Queue(f64), pos: Vec2) {
+draw_graph :: proc(header: string, history: ^queue.Queue(f64), pos: Vec2) {
 	line_width : f64 = 1
 	graph_edge_pad : f64 = 2 * em
 	line_gap := (em / 1.5)
@@ -261,14 +261,14 @@ draw_graph :: proc(gfx: ^GFX_Context, header: string, history: ^queue.Queue(f64)
 
 	text_width := measure_text(header, .PSize, .DefaultFont)
 	center_offset := (graph_size / 2) - (text_width / 2)
-	draw_text(gfx, header, Vec2{pos.x + center_offset, pos.y}, .PSize, .DefaultFont, text_color)
+	draw_text(header, Vec2{pos.x + center_offset, pos.y}, .PSize, .DefaultFont, text_color)
 
 	graph_top := pos.y + em + line_gap
-	draw_rect(gfx, Rect{pos.x, graph_top, graph_size, graph_size}, bg_color2)
-	draw_rect_outline(gfx, Rect{pos.x, graph_top, graph_size, graph_size}, 2, outline_color)
+	draw_rect(Rect{pos.x, graph_top, graph_size, graph_size}, bg_color2)
+	draw_rect_outline(Rect{pos.x, graph_top, graph_size, graph_size}, 2, outline_color)
 
-	draw_line(gfx, Vec2{pos.x - 5, graph_top + graph_size - graph_edge_pad}, Vec2{pos.x + 5, graph_top + graph_size - graph_edge_pad}, 1, graph_color)
-	draw_line(gfx, Vec2{pos.x - 5, graph_top + graph_edge_pad}, Vec2{pos.x + 5, graph_top + graph_edge_pad}, 1, graph_color)
+	draw_line(Vec2{pos.x - 5, graph_top + graph_size - graph_edge_pad}, Vec2{pos.x + 5, graph_top + graph_size - graph_edge_pad}, 1, graph_color)
+	draw_line(Vec2{pos.x - 5, graph_top + graph_edge_pad}, Vec2{pos.x + 5, graph_top + graph_edge_pad}, 1, graph_color)
 
 	if queue.len(history^) > 1 {
 		buf: [384]byte
@@ -282,17 +282,17 @@ draw_graph :: proc(gfx: ^GFX_Context, header: string, history: ^queue.Queue(f64)
 		my_write_float(&b, max_val, 3)
 		high_str := strings.to_string(b)
 		high_width := measure_text(high_str, .PSize, .DefaultFont) + line_gap
-		draw_text(gfx, high_str, Vec2{(pos.x - 5) - high_width, high_height}, .PSize, .DefaultFont, text_color)
+		draw_text(high_str, Vec2{(pos.x - 5) - high_width, high_height}, .PSize, .DefaultFont, text_color)
 
 		if queue.len(history^) > 90 {
-			draw_line(gfx, Vec2{pos.x - 5, avg_height + (em / 2)}, Vec2{pos.x + 5, avg_height + (em / 2)}, 1, graph_color)
+			draw_line(Vec2{pos.x - 5, avg_height + (em / 2)}, Vec2{pos.x + 5, avg_height + (em / 2)}, 1, graph_color)
 
 			strings.builder_reset(&b)
 			my_write_float(&b, avg_val, 3)
 			avg_str := strings.to_string(b)
 
 			avg_width := measure_text(avg_str, .PSize, .DefaultFont) + line_gap
-			draw_text(gfx, avg_str, Vec2{(pos.x - 5) - avg_width, avg_height}, .PSize, .DefaultFont, text_color)
+			draw_text(avg_str, Vec2{(pos.x - 5) - avg_width, avg_height}, .PSize, .DefaultFont, text_color)
 		}
 
 		strings.builder_reset(&b)
@@ -300,7 +300,7 @@ draw_graph :: proc(gfx: ^GFX_Context, header: string, history: ^queue.Queue(f64)
 		low_str := strings.to_string(b)
 
 		low_width := measure_text(low_str, .PSize, .DefaultFont) + line_gap
-		draw_text(gfx, low_str, Vec2{(pos.x - 5) - low_width, low_height}, .PSize, .DefaultFont, text_color)
+		draw_text(low_str, Vec2{(pos.x - 5) - low_width, low_height}, .PSize, .DefaultFont, text_color)
 	}
 
 	graph_y_bounds := graph_size - (graph_edge_pad * 2)
@@ -325,7 +325,7 @@ draw_graph :: proc(gfx: ^GFX_Context, header: string, history: ^queue.Queue(f64)
 		point_y := graph_top + graph_size - point_y_offset - graph_edge_pad
 
 		if queue.len(history^) > 1  && i > 0 {
-			draw_line(gfx, Vec2{last_x, last_y}, Vec2{point_x, point_y}, line_width, graph_color)
+			draw_line(Vec2{last_x, last_y}, Vec2{point_x, point_y}, line_width, graph_color)
 		}
 
 		last_x = point_x
@@ -333,12 +333,12 @@ draw_graph :: proc(gfx: ^GFX_Context, header: string, history: ^queue.Queue(f64)
 	}
 }
 
-draw_reduced_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+draw_reduced_header :: proc(trace: ^Trace, ui_state: ^UIState) {
 	header_rect := ui_state.header_rect
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 
 	// Render toolbar background
-	draw_rect(gfx, header_rect, toolbar_color)
+	draw_rect(header_rect, toolbar_color)
 
 	// draw toolbar
 	{
@@ -352,11 +352,11 @@ draw_reduced_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState
 		// Draw Logo
 		logo_text := "spall"
 		logo_width := measure_text(logo_text, .H1Size, .DefaultFont)
-		draw_text(gfx, logo_text, Vec2{cursor_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
+		draw_text(logo_text, Vec2{cursor_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
 		cursor_x += logo_width + edge_pad
 
 		// Open File
-		if button(gfx, Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf07c", "open file", .IconFont, 0, ui_state.width) {
+		if button(Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf07c", "open file", .IconFont, 0, ui_state.width) {
 			filename, ok := ui_open_file_dialog()
 			if ok {
 				load_trace(&loader, trace, ui_state, filename)
@@ -366,7 +366,7 @@ draw_reduced_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState
 
 		file_name_width := measure_text(trace.base_name, .H1Size, .DefaultFont)
 		name_x := max((full_flamegraph_rect.w / 2) - (file_name_width / 2), cursor_x)
-		draw_text(gfx, trace.base_name, Vec2{name_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
+		draw_text(trace.base_name, Vec2{name_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
 
 		// colormode button nonsense
 		color_text : string
@@ -383,7 +383,7 @@ draw_reduced_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState
 			color_text = "\uf111"
 		}
 
-		if button(gfx, Rect{
+		if button(Rect{
 			ui_state.width - edge_pad - button_width,
 			(header_rect.h / 2) - (button_height / 2),
 			button_width,
@@ -418,12 +418,12 @@ draw_reduced_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState
 	}
 }
 
-draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+draw_header :: proc(trace: ^Trace, ui_state: ^UIState) {
 	header_rect := ui_state.header_rect
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 
 	// Render toolbar background
-	draw_rect(gfx, header_rect, toolbar_color)
+	draw_rect(header_rect, toolbar_color)
 
 	// draw toolbar
 	{
@@ -437,11 +437,11 @@ draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		// Draw Logo
 		logo_text := "spall"
 		logo_width := measure_text(logo_text, .H1Size, .DefaultFont)
-		draw_text(gfx, logo_text, Vec2{cursor_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
+		draw_text(logo_text, Vec2{cursor_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
 		cursor_x += logo_width + edge_pad
 
 		// Open File
-		if button(gfx, Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf07c", "open file", .IconFont, 0, ui_state.width) {
+		if button(Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf07c", "open file", .IconFont, 0, ui_state.width) {
 			filename, ok := ui_open_file_dialog()
 			if ok {
 				load_trace(&loader, trace, ui_state, filename)
@@ -450,13 +450,13 @@ draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		cursor_x += button_width + button_pad
 
 		// Reset Camera
-		if button(gfx, Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf066", "reset camera", .IconFont, 0, ui_state.width) {
+		if button(Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf066", "reset camera", .IconFont, 0, ui_state.width) {
 			reset_flamegraph_camera(trace, ui_state)
 		}
 		cursor_x += button_width + button_pad
 
 		// Process All Events
-		if button(gfx, Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf1fe", "get stats for the whole file", .IconFont, 0, ui_state.width) {
+		if button(Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf1fe", "get stats for the whole file", .IconFont, 0, ui_state.width) {
 			trace.stats.start_time = 0
 			trace.stats.end_time = f64(trace.total_max_time - trace.total_min_time)
 			ui_state.multiselecting = true
@@ -464,7 +464,7 @@ draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		}
 		cursor_x += button_width + button_pad
 
-		if button(gfx, Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf0e2", "reload the current trace", .IconFont, 0, ui_state.width) {
+		if button(Rect{cursor_x, (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf0e2", "reload the current trace", .IconFont, 0, ui_state.width) {
 			// reload the file
 			fmt.printf("attempting to load %s\n", trace.file_name)
 			load_trace(&loader, trace, ui_state, strings.clone(trace.file_name))
@@ -472,7 +472,7 @@ draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 
 		file_name_width := measure_text(trace.base_name, .H1Size, .DefaultFont)
 		name_x := max((full_flamegraph_rect.w / 2) - (file_name_width / 2), cursor_x)
-		draw_text(gfx, trace.base_name, Vec2{name_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
+		draw_text(trace.base_name, Vec2{name_x, (header_rect.h / 2) - (h1_height / 2)}, .H1Size, .DefaultFont, toolbar_text_color)
 
 		// colormode button nonsense
 		color_text : string
@@ -489,7 +489,7 @@ draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 			color_text = "\uf111"
 		}
 
-		if button(gfx, Rect{
+		if button(Rect{
 			ui_state.width - edge_pad - button_width,
 			(header_rect.h / 2) - (button_height / 2),
 			button_width,
@@ -521,16 +521,16 @@ draw_header :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 			}
 			colormode = new_colormode
 		}
-		if button(gfx, Rect{ui_state.width - edge_pad - ((button_width * 2) + (button_pad)), (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf188", "toggle debug mode", .IconFont, 0, ui_state.width) {
+		if button(Rect{ui_state.width - edge_pad - ((button_width * 2) + (button_pad)), (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf188", "toggle debug mode", .IconFont, 0, ui_state.width) {
 			enable_debug = !enable_debug
 		}
-		if button(gfx, Rect{ui_state.width - edge_pad - ((button_width * 3) + (button_pad * 2)), (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf1fc", "regenerate colors", .IconFont, 0, ui_state.width) {
+		if button(Rect{ui_state.width - edge_pad - ((button_width * 3) + (button_pad * 2)), (header_rect.h / 2) - (button_height / 2), button_width, button_height}, "\uf1fc", "regenerate colors", .IconFont, 0, ui_state.width) {
 			generate_color_choices(trace, true)
 		}
 	}
 }
 
-draw_debug :: proc(gfx: ^GFX_Context, ui_state: ^UIState) {
+draw_debug :: proc(ui_state: ^UIState) {
 	minimap_rect := ui_state.minimap_rect
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 	flamegraph_header_height := ui_state.flamegraph_header_height
@@ -540,22 +540,22 @@ draw_debug :: proc(gfx: ^GFX_Context, ui_state: ^UIState) {
 	x_subpad := em
 
 	y := text_y
-	draw_graph(gfx, "FPS", &fps_history, graph_pos)
+	draw_graph("FPS", &fps_history, graph_pos)
 
 	hash_str := fmt.tprintf("Build: 0x%X", abs(build_hash))
 	hash_width := measure_text(hash_str, .PSize, .MonoFont)
-	draw_text(gfx, hash_str, Vec2{ui_state.width - hash_width - x_subpad, prev_line(&y, em)}, .PSize, .MonoFont, text_color2)
+	draw_text(hash_str, Vec2{ui_state.width - hash_width - x_subpad, prev_line(&y, em)}, .PSize, .MonoFont, text_color2)
 
 	seed_str := fmt.tprintf("Seed: 0x%X", random_seed)
 	seed_width := measure_text(seed_str, .PSize, .MonoFont)
-	draw_text(gfx, seed_str, Vec2{ui_state.width - seed_width - x_subpad, prev_line(&y, em)}, .PSize, .MonoFont, text_color2)
+	draw_text(seed_str, Vec2{ui_state.width - seed_width - x_subpad, prev_line(&y, em)}, .PSize, .MonoFont, text_color2)
 }
 
-draw_rect_tooltip :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+draw_rect_tooltip :: proc(trace: ^Trace, ui_state: ^UIState) {
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 
 	tip_pos := mouse_pos
-	tip_pos += Vec2{1, 2} * em / dpr
+	tip_pos += Vec2{1, 2} * em / karl2d_draw_scale()
 
 	ids := rect_tooltip_rect
 	thread := trace.processes[ids.pid].threads[ids.tid]
@@ -622,33 +622,33 @@ draw_rect_tooltip :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) 
 		tooltip_rect.x = min_x
 	}
 
-	draw_rect(gfx, tooltip_rect, bg_color)
-	draw_rect_outline(gfx, tooltip_rect, 1, line_color)
+	draw_rect(tooltip_rect, bg_color)
+	draw_rect_outline(tooltip_rect, 1, line_color)
 	tooltip_start_x := tooltip_rect.x + (em / 2)
 	tooltip_start_y := tooltip_rect.y + (em / 2)
 
 	cursor_x := tooltip_start_x
 	cursor_y := tooltip_start_y
 
-	draw_text(gfx, rect_tooltip_stats, Vec2{cursor_x, cursor_y}, .PSize, .DefaultFont, rect_tooltip_stats_color)
+	draw_text(rect_tooltip_stats, Vec2{cursor_x, cursor_y}, .PSize, .DefaultFont, rect_tooltip_stats_color)
 	cursor_x += (em * 0.35) + stats_width
-	draw_text(gfx, rect_tooltip_name, Vec2{cursor_x, cursor_y}, .PSize, .DefaultFont, text_color)
+	draw_text(rect_tooltip_name, Vec2{cursor_x, cursor_y}, .PSize, .DefaultFont, text_color)
 
 	if len(args) > 0 {
 		next_line(&cursor_y, em)
-		draw_text(gfx, args, Vec2{tooltip_start_x, cursor_y}, .PSize, .DefaultFont, text_color)
+		draw_text(args, Vec2{tooltip_start_x, cursor_y}, .PSize, .DefaultFont, text_color)
 	}
 	if len(called_loc) > 0 {
 		next_line(&cursor_y, em)
-		draw_text(gfx, called_loc, Vec2{tooltip_start_x, cursor_y}, .PSize, .DefaultFont, text_color)
+		draw_text(called_loc, Vec2{tooltip_start_x, cursor_y}, .PSize, .DefaultFont, text_color)
 	}
 	if len(defined_loc) > 0 {
 		next_line(&cursor_y, em)
-		draw_text(gfx, defined_loc, Vec2{tooltip_start_x, cursor_y}, .PSize, .DefaultFont, text_color)
+		draw_text(defined_loc, Vec2{tooltip_start_x, cursor_y}, .PSize, .DefaultFont, text_color)
 	}
 }
 
-draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64, ui_state: ^UIState) {
+draw_flamegraphs :: proc (trace: ^Trace, start_time, end_time: i64, ui_state: ^UIState) {
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 	inner_flamegraph_rect := ui_state.inner_flamegraph_rect
 	padded_flamegraph_rect := ui_state.padded_flamegraph_rect
@@ -696,7 +696,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 			x_off := (scaled_tick_time * cam.current_scale) + cam.pan.x
 			color := (i % subdivisions) != 0 ? subdivision_color : division_color
 
-			draw_line(gfx, Vec2{ui_state.side_pad + x_off, line_start}, Vec2{ui_state.side_pad + x_off, line_start + line_height}, 1, BVec4{u8(color.x), u8(color.y), u8(color.z), u8(color.w)})
+			draw_line(Vec2{ui_state.side_pad + x_off, line_start}, Vec2{ui_state.side_pad + x_off, line_start + line_height}, 1, BVec4{u8(color.x), u8(color.y), u8(color.z), u8(color.w)})
 		}
 
 	}
@@ -708,7 +708,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 		for inst in trace.global_instants {
 			mx := ui_state.side_pad + (f64(inst.timestamp - trace.total_min_time) * cam.current_scale) + cam.pan.x
 			if mx < ui_state.side_pad || mx > full_flamegraph_rect.w + ui_state.side_pad { continue }
-			draw_line(gfx, Vec2{mx, inst_line_start}, Vec2{mx, inst_line_start + inst_line_height}, 1, xbar_color)
+			draw_line(Vec2{mx, inst_line_start}, Vec2{mx, inst_line_start + inst_line_height}, 1, xbar_color)
 		}
 	}
 
@@ -720,7 +720,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 		h1_size : f64 = 0
 		if len(trace.processes) > 1 {
 			if cur_y > full_flamegraph_rect.y {
-				draw_text(gfx, get_proc_name(trace, &proc_v), Vec2{ui_state.side_pad + 5, cur_y}, .H1Size, .DefaultFont, text_color)
+				draw_text(get_proc_name(trace, &proc_v), Vec2{ui_state.side_pad + 5, cur_y}, .H1Size, .DefaultFont, text_color)
 			}
 
 			h1_size = h1_height + (h1_height / 2)
@@ -744,7 +744,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 			}
 
 			if last_cur_y > full_flamegraph_rect.y {
-				draw_text(gfx, get_thread_name(trace, &thread), Vec2{ui_state.side_pad + 5, last_cur_y}, .H2Size, .DefaultFont, text_color)
+				draw_text(get_thread_name(trace, &thread), Vec2{ui_state.side_pad + 5, last_cur_y}, .H2Size, .DefaultFont, text_color)
 			}
 
 			for &depth, d_idx in thread.depths {
@@ -812,7 +812,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 							}
 						}
 
-						draw_rect(gfx, dr, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
+						draw_rect(dr, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
 						continue
 					}
 
@@ -872,7 +872,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 								rect_color = adjust(rect_color, 40)
 							}
 
-							draw_rect(gfx, dr, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
+							draw_rect(dr, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
 
 							underhang := full_flamegraph_rect.x - dr.x
 							overhang := (full_flamegraph_rect.x + full_flamegraph_rect.w) - dr.x
@@ -894,11 +894,11 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 									name_str = fmt.tprintf("%s…", name_str[:len(name_str)-1])
 								}
 
-								draw_text(gfx, name_str, Vec2{str_x, dr.y + (ui_state.rect_height / 2) - (em / 2)}, .PSize, .MonoFont, text_color3)
+								draw_text(name_str, Vec2{str_x, dr.y + (ui_state.rect_height / 2) - (em / 2)}, .PSize, .MonoFont, text_color3)
 							}
 
 							if pt_in_rect(mouse_pos, inner_flamegraph_rect) && pt_in_rect(mouse_pos, dr) {
-								set_cursor(gfx, "pointer")
+								set_cursor("pointer")
 								if !rendered_rect_tooltip && !is_down_shift() {
 									rect_tooltip_pos = Vec2{dr.x, dr.y}
 									rect_tooltip_rect = {i64(p_idx), i64(t_idx), i64(d_idx), i64(e_idx)}
@@ -931,7 +931,7 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 	k2.draw_current_batch()
 
 	// relative time back-cover
-	draw_rect(gfx, Rect{ui_state.side_pad, full_flamegraph_rect.y, full_flamegraph_rect.w, flamegraph_toptext_height}, bg_color)
+	draw_rect(Rect{ui_state.side_pad, full_flamegraph_rect.y, full_flamegraph_rect.w, flamegraph_toptext_height}, bg_color)
 
 	// draw timestamps for subdivision lines
 	time_high_y := full_flamegraph_rect.y + flamegraph_toptext_height - (2 * em) - (2 * (em / 3))
@@ -962,23 +962,23 @@ draw_flamegraphs :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time:
 
 		if draw_top {
 			top_x := ui_state.side_pad + x_off - ((top_text_width + text_side_pad) / 2)
-			draw_rect(gfx, Rect{top_x, full_flamegraph_rect.y, top_text_width + text_side_pad, em + (text_side_pad / 2)}, tabbar_color)
-			draw_text(gfx, start_str, Vec2{top_x + (text_side_pad / 2), time_high_y - (text_side_pad / 2)}, .PSize, .DefaultFont, text_color)
+			draw_rect(Rect{top_x, full_flamegraph_rect.y, top_text_width + text_side_pad, em + (text_side_pad / 2)}, tabbar_color)
+			draw_text(start_str, Vec2{top_x + (text_side_pad / 2), time_high_y - (text_side_pad / 2)}, .PSize, .DefaultFont, text_color)
 		}
-		draw_text(gfx, tick_str, Vec2{ui_state.side_pad + x_off - (tick_text_width / 2), time_tick_y}, .PSize, .DefaultFont, text_color)
+		draw_text(tick_str, Vec2{ui_state.side_pad + x_off - (tick_text_width / 2), time_tick_y}, .PSize, .DefaultFont, text_color)
 	}
 
 	{
 		if len(early_str) > 0 {
 			top_text_width := measure_text(early_str, .PSize, .DefaultFont)
-			draw_rect(gfx, Rect{ui_state.side_pad, full_flamegraph_rect.y, top_text_width + text_side_pad, em + (text_side_pad / 2)}, toolbar_color)
-			draw_text(gfx, early_str, Vec2{ui_state.side_pad + (text_side_pad / 2), time_high_y - (text_side_pad / 2)}, .PSize, .DefaultFont, toolbar_text_color)
-			draw_line(gfx, Vec2{ui_state.side_pad, full_flamegraph_rect.y}, Vec2{ui_state.side_pad, full_flamegraph_rect.y + flamegraph_toptext_height}, 5, toolbar_color)
+			draw_rect(Rect{ui_state.side_pad, full_flamegraph_rect.y, top_text_width + text_side_pad, em + (text_side_pad / 2)}, toolbar_color)
+			draw_text(early_str, Vec2{ui_state.side_pad + (text_side_pad / 2), time_high_y - (text_side_pad / 2)}, .PSize, .DefaultFont, toolbar_text_color)
+			draw_line(Vec2{ui_state.side_pad, full_flamegraph_rect.y}, Vec2{ui_state.side_pad, full_flamegraph_rect.y + flamegraph_toptext_height}, 5, toolbar_color)
 		}
 	}
 }
 
-draw_global_activity :: proc(gfx: ^GFX_Context, trace: ^Trace, highlight_start_x, highlight_end_x: f64, ui_state: ^UIState) {
+draw_global_activity :: proc( trace: ^Trace, highlight_start_x, highlight_end_x: f64, ui_state: ^UIState) {
 	global_activity_rect := ui_state.global_activity_rect
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 	minimap_rect := ui_state.minimap_rect
@@ -990,7 +990,7 @@ draw_global_activity :: proc(gfx: ^GFX_Context, trace: ^Trace, highlight_start_x
 		layer_count += len(proc_v.threads)
 	}
 
-	draw_rect(gfx, global_activity_rect, BVec4{u8(wide_bg_color.x), u8(wide_bg_color.y), u8(wide_bg_color.z), u8(wide_bg_color.w)})
+	draw_rect(global_activity_rect, BVec4{u8(wide_bg_color.x), u8(wide_bg_color.y), u8(wide_bg_color.z), u8(wide_bg_color.w)})
 
 	for &proc_v, p_idx in trace.processes {
 		for &tm, t_idx in proc_v.threads {
@@ -1031,7 +1031,7 @@ draw_global_activity :: proc(gfx: ^GFX_Context, trace: ^Trace, highlight_start_x
 					r_x    = max(r_x, 0)
 					r_w   := end_x - r_x
 
-					draw_rect(gfx, Rect{r_x, global_activity_rect.y, r_w, global_activity_rect.h}, BVec4{u8(wide_rect_color.x), u8(wide_rect_color.y), u8(wide_rect_color.z), alpha})
+					draw_rect(Rect{r_x, global_activity_rect.y, r_w, global_activity_rect.h}, BVec4{u8(wide_rect_color.x), u8(wide_rect_color.y), u8(wide_rect_color.z), alpha})
 					continue
 				}
 
@@ -1059,7 +1059,7 @@ draw_global_activity :: proc(gfx: ^GFX_Context, trace: ^Trace, highlight_start_x
 						r_x    = max(r_x, 0)
 						r_w   := end_x - r_x
 
-						draw_rect(gfx, Rect{r_x, global_activity_rect.y, r_w, global_activity_rect.h}, BVec4{u8(wide_rect_color.x), u8(wide_rect_color.y), u8(wide_rect_color.z), alpha})
+						draw_rect(Rect{r_x, global_activity_rect.y, r_w, global_activity_rect.h}, BVec4{u8(wide_rect_color.x), u8(wide_rect_color.y), u8(wide_rect_color.z), alpha})
 					}
 					continue
 				}
@@ -1072,16 +1072,16 @@ draw_global_activity :: proc(gfx: ^GFX_Context, trace: ^Trace, highlight_start_x
 	}
 
 	highlight_box_l := Rect{ui_state.side_pad, global_activity_rect.y, highlight_start_x, global_activity_rect.h}
-	draw_rect(gfx, highlight_box_l, BVec4{0, 0, 0, 150})
+	draw_rect(highlight_box_l, BVec4{0, 0, 0, 150})
 
 	highlight_box_r := Rect{ui_state.side_pad + highlight_end_x, global_activity_rect.y, full_flamegraph_rect.w - highlight_end_x, global_activity_rect.h}
-	draw_rect(gfx, highlight_box_r, BVec4{0, 0, 0, 150})
+	draw_rect(highlight_box_r, BVec4{0, 0, 0, 150})
 
-	draw_rect(gfx, Rect{0, global_activity_rect.y, ui_state.side_pad, global_activity_rect.h}, BVec4{0, 0, 0, 255})
-	draw_rect(gfx, Rect{ui_state.width - minimap_rect.w, global_activity_rect.y, minimap_rect.w, global_activity_rect.h}, BVec4{0, 0, 0, 255})
+	draw_rect(Rect{0, global_activity_rect.y, ui_state.side_pad, global_activity_rect.h}, BVec4{0, 0, 0, 255})
+	draw_rect(Rect{ui_state.width - minimap_rect.w, global_activity_rect.y, minimap_rect.w, global_activity_rect.h}, BVec4{0, 0, 0, 255})
 }
 
-draw_minimap :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+draw_minimap :: proc( trace: ^Trace, ui_state: ^UIState) {
 	minimap_rect              := ui_state.minimap_rect
 	full_flamegraph_rect      := ui_state.full_flamegraph_rect
 	info_pane_rect            := ui_state.info_pane_rect
@@ -1090,7 +1090,7 @@ draw_minimap :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	minimap_pad := em
 
 	// draw back-covers
-	draw_rect(gfx, minimap_rect, bg_color)
+	draw_rect(minimap_rect, bg_color)
 
 	mini_rect_height := (em / 2)
 	trace_duration := trace.total_max_time - trace.total_min_time
@@ -1167,7 +1167,7 @@ draw_minimap :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 							}
 						}
 
-						draw_rect(gfx, Rect{r_x, y, r_w, mini_rect_height}, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
+						draw_rect(Rect{r_x, y, r_w, mini_rect_height}, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
 						continue
 					}
 
@@ -1211,7 +1211,7 @@ draw_minimap :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 								}
 							}
 
-							draw_rect(gfx, Rect{r_x, y, r_w, mini_rect_height}, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
+							draw_rect(Rect{r_x, y, r_w, mini_rect_height}, BVec4{u8(rect_color.x), u8(rect_color.y), u8(rect_color.z), 255})
 						}
 						continue
 					}
@@ -1229,14 +1229,14 @@ draw_minimap :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	preview_height := full_flamegraph_rect.h * y_scale
 
 	// alpha overlays
-	draw_rect(gfx, Rect{minimap_rect.x, full_flamegraph_rect.y, minimap_rect.w, preview_height}, highlight_color)
-	draw_rect(gfx, Rect{minimap_rect.x, full_flamegraph_rect.y + preview_height, minimap_rect.w, full_flamegraph_rect.h - preview_height}, shadow_color)
+	draw_rect(Rect{minimap_rect.x, full_flamegraph_rect.y, minimap_rect.w, preview_height}, highlight_color)
+	draw_rect(Rect{minimap_rect.x, full_flamegraph_rect.y + preview_height, minimap_rect.w, full_flamegraph_rect.h - preview_height}, shadow_color)
 
 	// top-right cover-chunk
-	draw_rect(gfx, Rect{minimap_rect.x, full_flamegraph_rect.y, minimap_rect.w + (minimap_pad * 2), flamegraph_toptext_height}, bg_color)
+	draw_rect(Rect{minimap_rect.x, full_flamegraph_rect.y, minimap_rect.w + (minimap_pad * 2), flamegraph_toptext_height}, bg_color)
 }
 
-draw_topbars :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64, ui_state: ^UIState) {
+draw_topbars :: proc( trace: ^Trace, start_time, end_time: i64, ui_state: ^UIState) {
 	header_rect               := ui_state.header_rect
 	global_activity_rect      := ui_state.global_activity_rect
 	global_timebar_rect       := ui_state.global_timebar_rect
@@ -1251,10 +1251,10 @@ draw_topbars :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64
 	trace_duration := disp_time(trace, f64(trace.total_max_time - trace.total_min_time))
 
 	// draw back-covers
-	draw_rect(gfx, Rect{0, header_rect.h, ui_state.width, global_activity_rect.h + global_timebar_rect.h}, bg_color) // top
-	draw_rect(gfx, Rect{0, header_rect.h, ui_state.side_pad, ui_state.height}, bg_color) // left
+	draw_rect(Rect{0, header_rect.h, ui_state.width, global_activity_rect.h + global_timebar_rect.h}, bg_color) // top
+	draw_rect(Rect{0, header_rect.h, ui_state.side_pad, ui_state.height}, bg_color) // left
 
-	draw_line(gfx, Vec2{ui_state.side_pad, full_flamegraph_rect.y + flamegraph_toptext_height},
+	draw_line(Vec2{ui_state.side_pad, full_flamegraph_rect.y + flamegraph_toptext_height},
 	Vec2{ui_state.width - minimap_rect.w, full_flamegraph_rect.y + flamegraph_toptext_height}, 1, line_color)
 
 	highlight_start_x := rescale(_start_time, 0, trace_duration, 0, full_flamegraph_rect.w)
@@ -1266,7 +1266,7 @@ draw_topbars :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64
 		highlight_start_x = high_center - (min_highlight / 2)
 		highlight_end_x = high_center + (min_highlight / 2)
 	}
-	draw_global_activity(gfx, trace, highlight_start_x, highlight_end_x, ui_state)
+	draw_global_activity(trace, highlight_start_x, highlight_end_x, ui_state)
 
 	// global timebar
 	{
@@ -1303,7 +1303,7 @@ draw_topbars :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64
 				time_str := time_fmt(tick_time)
 				text_width := measure_text(time_str, .PSize, .DefaultFont)
 
-				draw_text(gfx, time_str,
+				draw_text(time_str,
 				Vec2{
 					ui_state.side_pad + x_off - (text_width / 2),
 					header_rect.h + (global_timebar_rect.h / 2) - (em / 2),
@@ -1313,18 +1313,18 @@ draw_topbars :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64
 				line_start_y = header_rect.h + (global_timebar_rect.h / 2) - (em / 2) + p_height + (p_height / 6)
 			}
 
-			draw_line(gfx,
-			Vec2{ui_state.side_pad + x_off, line_start_y},
-			Vec2{ui_state.side_pad + x_off, header_rect.h + global_timebar_rect.h - 2}, 2, division_color)
+			draw_line(
+				Vec2{ui_state.side_pad + x_off, line_start_y},
+				Vec2{ui_state.side_pad + x_off, header_rect.h + global_timebar_rect.h - 2}, 2, division_color)
 		}
 
-		draw_line(gfx,
+		draw_line(
 			Vec2{ui_state.side_pad + highlight_start_x, header_rect.h + (global_timebar_rect.h / 2) - (em / 2) + p_height},
 			Vec2{ui_state.side_pad + highlight_start_x, header_rect.h + global_timebar_rect.h + global_activity_rect.h}, 2, xbar_color)
-		draw_line(gfx,
+		draw_line(
 			Vec2{ui_state.side_pad + highlight_end_x, header_rect.h + (global_timebar_rect.h / 2) - (em / 2) + p_height},
 			Vec2{ui_state.side_pad + highlight_end_x, header_rect.h + global_timebar_rect.h + global_activity_rect.h}, 2, xbar_color)
-		draw_line(gfx,
+		draw_line(
 			Vec2{0, header_rect.h + global_timebar_rect.h + global_activity_rect.h},
 			Vec2{ui_state.width, header_rect.h + global_timebar_rect.h + global_activity_rect.h}, 1, line_color)
 	}
@@ -1332,7 +1332,7 @@ draw_topbars :: proc(gfx: ^GFX_Context, trace: ^Trace, start_time, end_time: i64
 
 INITIAL_ITER :: 500_000
 FULL_ITER    :: 2_000_000
-draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+draw_stats :: proc( trace: ^Trace, ui_state: ^UIState) {
 	full_flamegraph_rect  := ui_state.full_flamegraph_rect
 	inner_flamegraph_rect := ui_state.inner_flamegraph_rect
 
@@ -1342,13 +1342,13 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	filter_pane_rect      := ui_state.filter_pane_rect
 
 	// Render info pane back-covers
-	draw_line(gfx, Vec2{0, info_pane_rect.y}, Vec2{ui_state.width, info_pane_rect.y}, 1, line_color)
-	draw_rect(gfx, info_pane_rect, bg_color) // bottom
+	draw_line(Vec2{0, info_pane_rect.y}, Vec2{ui_state.width, info_pane_rect.y}, 1, line_color)
+	draw_rect(info_pane_rect, bg_color) // bottom
 
 
 	pane_start_y := tab_rect.y + tab_rect.h
-	draw_rect(gfx, tab_rect, tabbar_color)
-	draw_line(gfx, Vec2{0, pane_start_y}, Vec2{ui_state.width, pane_start_y}, 1, line_color)
+	draw_rect(tab_rect, tabbar_color)
+	draw_line(Vec2{0, pane_start_y}, Vec2{ui_state.width, pane_start_y}, 1, line_color)
 
 	// draw pane grip
 	handle_text := "\uf00a"
@@ -1358,11 +1358,11 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	handle_pad := (em / 2)
 	tab_bar_x := (2 * handle_pad) + handle_width
 	tab_handle_rect := Rect{0, info_pane_rect.y, tab_bar_x, tab_rect.h}
-	draw_rect(gfx, tab_handle_rect, grip_color)
-	draw_text(gfx, handle_text, Vec2{handle_pad, handle_y}, .H2Size, .IconFont, toolbar_text_color)
+	draw_rect(tab_handle_rect, grip_color)
+	draw_text(handle_text, Vec2{handle_pad, handle_y}, .H2Size, .IconFont, toolbar_text_color)
 
 	if pt_in_rect(mouse_pos, tab_handle_rect) || ui_state.resizing_pane {
-		set_cursor(gfx, "pointer")
+		set_cursor("pointer")
 	}
 
 	if clicked && pt_in_rect(clicked_pos, tab_handle_rect) {
@@ -1380,10 +1380,10 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	tab_bar_x += handle_pad
 	filter_text := ui_state.filters_open ? "\uf150" : "\uf152"
 	filter_width := measure_text(filter_text, .H2Size, .IconFont)
-	draw_text(gfx, filter_text, Vec2{tab_bar_x, handle_y}, .H2Size, .IconFont, toolbar_text_color)
+	draw_text(filter_text, Vec2{tab_bar_x, handle_y}, .H2Size, .IconFont, toolbar_text_color)
 	tab_filter_rect := Rect{tab_bar_x, handle_y, filter_width, h2_height}
 	if pt_in_rect(mouse_pos, tab_filter_rect) {
-		set_cursor(gfx, "pointer")
+		set_cursor("pointer")
 	}
 	if clicked && pt_in_rect(clicked_pos, tab_filter_rect) {
 		ui_state.filters_open = !ui_state.filters_open
@@ -1398,9 +1398,9 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	}
 
 	if ui_state.filters_open {
-		draw_rect(gfx, ui_state.filter_pane_rect, tabbar_color)
+		draw_rect(ui_state.filter_pane_rect, tabbar_color)
 		if pt_in_rect(mouse_pos, ui_state.filter_pane_rect) {
-			reset_cursor(gfx)
+			reset_cursor()
 			rendered_rect_tooltip = false
 		}
 
@@ -1436,7 +1436,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 				checkbox_rect := Rect{x_offset, y, em, em}
 
 				if pt_in_rect(mouse_pos, checkbox_rect) {
-					set_cursor(gfx, "pointer")
+					set_cursor("pointer")
 				}
 				if clicked && pt_in_rect(clicked_pos, checkbox_rect) {
 					proc_v.in_stats = !proc_v.in_stats
@@ -1446,8 +1446,8 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 					build_selected_ranges(trace, ui_state)
 				}
 
-				draw_text(gfx, checkbox_text, Vec2{checkbox_rect.x, checkbox_rect.y}, .PSize, .IconFont, toolbar_text_color)
-				draw_text(gfx, get_proc_name(trace, &proc_v), Vec2{x_offset + checkbox_width + checkbox_gap, y - (em / 4)}, .PSize, .DefaultFont, toolbar_text_color)
+				draw_text(checkbox_text, Vec2{checkbox_rect.x, checkbox_rect.y}, .PSize, .IconFont, toolbar_text_color)
+				draw_text(get_proc_name(trace, &proc_v), Vec2{x_offset + checkbox_width + checkbox_gap, y - (em / 4)}, .PSize, .DefaultFont, toolbar_text_color)
 			}
 
 
@@ -1463,11 +1463,11 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 				}
 
 				checkbox_rect := Rect{x_offset + thread_pad, y, em, em}
-				draw_text(gfx, checkbox_text, Vec2{checkbox_rect.x, checkbox_rect.y}, .PSize, .IconFont, toolbar_text_color)
-				draw_text(gfx, get_thread_name(trace, &thread), Vec2{x_offset + thread_pad + checkbox_width + checkbox_gap, y - (em / 4)}, .PSize, .DefaultFont, toolbar_text_color)
+				draw_text(checkbox_text, Vec2{checkbox_rect.x, checkbox_rect.y}, .PSize, .IconFont, toolbar_text_color)
+				draw_text(get_thread_name(trace, &thread), Vec2{x_offset + thread_pad + checkbox_width + checkbox_gap, y - (em / 4)}, .PSize, .DefaultFont, toolbar_text_color)
 
 				if pt_in_rect(mouse_pos, checkbox_rect) {
-					set_cursor(gfx, "pointer")
+					set_cursor("pointer")
 				}
 				if clicked && pt_in_rect(clicked_pos, checkbox_rect) {
 					thread.in_stats = !thread.in_stats
@@ -1515,7 +1515,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		}
 
 		text_val := LineVal{y, name}
-		draw_text(gfx, trunc_name_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+		draw_text(trunc_name_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 
 		args_val := LineVal{-1, ""}
 		if !ev.has_addr && ev.args > 0 {
@@ -1523,7 +1523,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 			args_val = LineVal{y, args_str}
 
 			disp_str := fmt.tprintf(" user data: %s", args_str)
-			draw_text(gfx, disp_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+			draw_text(disp_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 		}
 
 		called_val := LineVal{-1, ""}
@@ -1534,7 +1534,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 				loc_str := fmt.tprintf("%s:%d", file, line)
 				line_str := fmt.tprintf("  call site: %s", loc_str)
 				called_val = LineVal{y, loc_str}
-				draw_text(gfx, line_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+				draw_text(line_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 			}
 
 			file, line, ok = get_line_info(trace, ev.id)
@@ -1542,43 +1542,43 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 				loc_str := fmt.tprintf("%s:%d", file, line)
 				line_str := fmt.tprintf(" definition: %s", loc_str)
 				defined_val = LineVal{y, loc_str}
-				draw_text(gfx, line_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+				draw_text(line_str, Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 			}
 		}
 
 		if enable_debug {
 			cur_bucket, ok := get_bucket(trace, ev.id)
 			if ok {
-				draw_text(gfx, fmt.tprintf("source: %s", cur_bucket.source_path), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+				draw_text(fmt.tprintf("source: %s", cur_bucket.source_path), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 			}
 
 			if ev.has_addr {
-				draw_text(gfx, fmt.tprintf("address: 0x%08x", ev.id), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+				draw_text(fmt.tprintf("address: 0x%08x", ev.id), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 			}
 		}
-		draw_text(gfx, fmt.tprintf("start time: %s", time_fmt(disp_time(trace, f64(ev.timestamp - trace.total_min_time)))), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
-		draw_text(gfx, fmt.tprintf("  duration: %s", time_fmt(disp_time(trace, f64(bound_duration(&ev, thread.max_time))))), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
-		draw_text(gfx, fmt.tprintf(" self time: %s", time_fmt(disp_time(trace, f64(ev.self_time)))), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+		draw_text(fmt.tprintf("start time: %s", time_fmt(disp_time(trace, f64(ev.timestamp - trace.total_min_time)))), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+		draw_text(fmt.tprintf("  duration: %s", time_fmt(disp_time(trace, f64(bound_duration(&ev, thread.max_time))))), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
+		draw_text(fmt.tprintf(" self time: %s", time_fmt(disp_time(trace, f64(ev.self_time)))), Vec2{text_x, next_line(&y, em)}, .PSize, .MonoFont, text_color)
 
 		if called_val.y != -1 {
-			if button(gfx, Rect{stats_pane_x, called_val.y, button_height, button_width},
+			if button(Rect{stats_pane_x, called_val.y, button_height, button_width},
 					  "\uf0ea", "Copy Called At", .IconFont, 0, ui_state.width) {
 				set_clipboard(called_val.str)
 			}
 		}
 		if defined_val.y != -1 {
-			if button(gfx, Rect{stats_pane_x, defined_val.y, button_height, button_width},
+			if button(Rect{stats_pane_x, defined_val.y, button_height, button_width},
 					  "\uf0ea", "Copy Defined At", .IconFont, 0, ui_state.width) {
 				set_clipboard(defined_val.str)
 			}
 		}
 		if args_val.y != -1 {
-			if button(gfx, Rect{stats_pane_x, args_val.y, button_height, button_width},
+			if button(Rect{stats_pane_x, args_val.y, button_height, button_width},
 					  "\uf0ea", "Copy Function Extra Data", .IconFont, 0, ui_state.width) {
 				set_clipboard(args_val.str)
 			}
 		}
-		if button(gfx, Rect{stats_pane_x, text_val.y, button_height, button_width},
+		if button(Rect{stats_pane_x, text_val.y, button_height, button_width},
 				  "\uf0ea", "Copy Function Name", .IconFont, 0, ui_state.width) {
 			set_clipboard(text_val.str)
 		}
@@ -1619,7 +1619,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		cur_y := y + ((ui_state.height - y) / 2) - (max_height / 2)
 		for str in strs {
 			str_width := measure_text(str, .PSize, .DefaultFont)
-			draw_text(gfx, str, Vec2{center_x - (str_width / 2), next_line(&cur_y, em)}, .PSize, .DefaultFont, text_color)
+			draw_text(str, Vec2{center_x - (str_width / 2), next_line(&cur_y, em)}, .PSize, .DefaultFont, text_color)
 		}
 
 		// If stats are ready to display
@@ -1634,9 +1634,9 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		stats_pane_start := stats_pane_x - x_subpad
 		cursor := stats_pane_x
 
-		text_outf :: proc(gfx: ^GFX_Context, cursor: ^f64, y: f64, str: string, color := text_color) {
+		text_outf :: proc( cursor: ^f64, y: f64, str: string, color := text_color) {
 			width := measure_text(str, .PSize, .MonoFont)
-			draw_text(gfx, str, Vec2{cursor^, y}, .PSize, .MonoFont, color)
+			draw_text(str, Vec2{cursor^, y}, .PSize, .MonoFont, color)
 			cursor^ += width
 		}
 
@@ -1681,7 +1681,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 
 			click_rect := Rect{stats_pane_start, y_before, ui_state.width, 2 * em}
 			if pt_in_rect(mouse_pos, click_rect) {
-				set_cursor(gfx, "pointer")
+				set_cursor("pointer")
 			}
 
 			if clicked && pt_in_rect(clicked_pos, click_rect) {
@@ -1693,7 +1693,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 			}
 
 			if trace.stats.selected_func == entry.key {
-				draw_rect(gfx, click_rect, highlight_color)
+				draw_rect(click_rect, highlight_color)
 			}
 
 			cursor = stats_pane_x
@@ -1708,20 +1708,20 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 			max_text   := fmt.tprintf("%10s", stat_fmt(disp_time(trace, f64(stat.max_time))))
 			count_text := fmt.tprintf("%10s", fmt.tprintf("%d", stat.count))
 
-			text_outf(gfx, &cursor, y, self_text, text_color2);   cursor += column_gap
+			text_outf(&cursor, y, self_text, text_color2);   cursor += column_gap
 			{
 				full_perc_width := measure_text(total_perc_text, .PSize, .MonoFont)
 				perc_width := (ch_width * 5) - full_perc_width
 
-				text_outf(gfx, &cursor, y, total_text, text_color2); cursor += ch_width
+				text_outf(&cursor, y, total_text, text_color2); cursor += ch_width
 				cursor += perc_width
-				draw_text(gfx, total_perc_text, Vec2{cursor, y}, .PSize, .MonoFont, text_color2); cursor += column_gap + full_perc_width
+				draw_text(total_perc_text, Vec2{cursor, y}, .PSize, .MonoFont, text_color2); cursor += column_gap + full_perc_width
 			}
 
-			text_outf(gfx, &cursor, y, min_text, text_color2);   cursor += column_gap
-			text_outf(gfx, &cursor, y, avg_text, text_color2);   cursor += column_gap
-			text_outf(gfx, &cursor, y, max_text, text_color2);   cursor += column_gap
-			text_outf(gfx, &cursor, y, count_text, text_color2); cursor += column_gap
+			text_outf(&cursor, y, min_text, text_color2);   cursor += column_gap
+			text_outf(&cursor, y, avg_text, text_color2);   cursor += column_gap
+			text_outf(&cursor, y, max_text, text_color2);   cursor += column_gap
+			text_outf(&cursor, y, count_text, text_color2); cursor += column_gap
 
 			dr := Rect{cursor, y_before, (full_flamegraph_rect.w - cursor - column_gap) * f64(stat.total_time) / full_time, y_after - y_before}
 			cursor += column_gap / 2
@@ -1734,8 +1734,8 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 
 			name := ev_name(trace, &ev)
 			tmp_color := trace.color_choices[name_color_idx(name)]
-			draw_rect(gfx, dr, BVec4{u8(tmp_color.x), u8(tmp_color.y), u8(tmp_color.z), 255})
-			draw_text(gfx, name_str, Vec2{cursor, y_before + (em / 3)}, .PSize, .MonoFont, text_color)
+			draw_rect(dr, BVec4{u8(tmp_color.x), u8(tmp_color.y), u8(tmp_color.z), 255})
+			draw_text(name_str, Vec2{cursor, y_before + (em / 3)}, .PSize, .MonoFont, text_color)
 
 			next_line(&y, em)
 		}
@@ -1753,7 +1753,7 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 			name_str := ev_name(trace, &ev)
 			stat, ok := sm_get(&trace.stats.stat_map, trace.stats.selected_func)
 			if ok {
-				draw_histogram(gfx, trace, name_str, stat, pos, histogram_height)
+				draw_histogram(trace, name_str, stat, pos, histogram_height)
 			}
 		}
 
@@ -1761,15 +1761,15 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		cursor = stats_pane_x - x_subpad
 
 		table_header_height := 2 * em
-		draw_rect(gfx, Rect{cursor, pane_start_y, ui_state.width, table_header_height + ui_state.top_line_gap}, subbar_color)
-		draw_line(gfx, Vec2{cursor, pane_start_y}, Vec2{ui_state.width, pane_start_y}, 1, line_color)
+		draw_rect(Rect{cursor, pane_start_y, ui_state.width, table_header_height + ui_state.top_line_gap}, subbar_color)
+		draw_line(Vec2{cursor, pane_start_y}, Vec2{ui_state.width, pane_start_y}, 1, line_color)
 
-		column_header :: proc(gfx: ^GFX_Context, cursor: ^f64, column_gap, text_y, rect_y, pane_h: f64, text: string, sort_type: SortState) {
+		column_header :: proc( cursor: ^f64, column_gap, text_y, rect_y, pane_h: f64, text: string, sort_type: SortState) {
 			start_x := cursor^
 			cursor^ += (column_gap / 2)
 
 			width := measure_text(text, .PSize, .MonoFont)
-			draw_text(gfx, text, Vec2{cursor^, text_y}, .PSize, .MonoFont, text_color)
+			draw_text(text, Vec2{cursor^, text_y}, .PSize, .MonoFont, text_color)
 			cursor^ += width + (column_gap / 2)
 			end_x := cursor^
 
@@ -1777,14 +1777,14 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 				arrow_icon := stat_sort_descending ? "\uf0dd" : "\uf0de"
 				arrow_height := get_text_height(.PSize, .IconFont)
 				arrow_width := measure_text(arrow_icon, .PSize, .IconFont)
-				draw_text(gfx, arrow_icon, Vec2{end_x - arrow_width - (column_gap / 2), rect_y + (em) - (arrow_height / 2)}, .PSize, .IconFont, text_color)
+				draw_text(arrow_icon, Vec2{end_x - arrow_width - (column_gap / 2), rect_y + (em) - (arrow_height / 2)}, .PSize, .IconFont, text_color)
 			}
 
-			draw_line(gfx, Vec2{cursor^, rect_y}, Vec2{cursor^, rect_y + pane_h}, 1, subbar_split_color)
+			draw_line(Vec2{cursor^, rect_y}, Vec2{cursor^, rect_y + pane_h}, 1, subbar_split_color)
 
 			click_rect := Rect{start_x, rect_y, end_x - start_x, 2 * em}
 			if pt_in_rect(mouse_pos, click_rect) {
-				set_cursor(gfx, "pointer")
+				set_cursor("pointer")
 			}
 
 			if clicked && pt_in_rect(clicked_pos, click_rect) {
@@ -1799,34 +1799,34 @@ draw_stats :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 		}
 
 		self_header_text   := fmt.tprintf("%-10s", "   self")
-		column_header(gfx, &cursor, column_gap, y, pane_start_y, info_pane_rect.h, self_header_text, .SelfTime)
+		column_header(&cursor, column_gap, y, pane_start_y, info_pane_rect.h, self_header_text, .SelfTime)
 
 		total_header_text  := fmt.tprintf("%-17s", "      total")
-		column_header(gfx, &cursor, column_gap, y, pane_start_y, info_pane_rect.h, total_header_text, .TotalTime)
+		column_header(&cursor, column_gap, y, pane_start_y, info_pane_rect.h, total_header_text, .TotalTime)
 
 		min_header_text    := fmt.tprintf("%-10s", "   min.")
-		column_header(gfx, &cursor, column_gap, y, pane_start_y, info_pane_rect.h, min_header_text, .MinTime)
+		column_header(&cursor, column_gap, y, pane_start_y, info_pane_rect.h, min_header_text, .MinTime)
 
 		avg_header_text    := fmt.tprintf("%-10s", "   avg.")
-		column_header(gfx, &cursor, column_gap, y, pane_start_y, info_pane_rect.h, avg_header_text, .AvgTime)
+		column_header(&cursor, column_gap, y, pane_start_y, info_pane_rect.h, avg_header_text, .AvgTime)
 
 		max_header_text    := fmt.tprintf("%-10s", "   max.")
-		column_header(gfx, &cursor, column_gap, y, pane_start_y, info_pane_rect.h, max_header_text, .MaxTime)
+		column_header(&cursor, column_gap, y, pane_start_y, info_pane_rect.h, max_header_text, .MaxTime)
 
 		max_count_text    := fmt.tprintf("%-10s", "   count")
-		column_header(gfx, &cursor, column_gap, y, pane_start_y, info_pane_rect.h, max_count_text, .Count)
+		column_header(&cursor, column_gap, y, pane_start_y, info_pane_rect.h, max_count_text, .Count)
 
 		name_header_text   := fmt.tprintf("%-10s", "   name")
-		text_outf(gfx, &cursor, y, name_header_text, text_color)
+		text_outf(&cursor, y, name_header_text, text_color)
 	} else if info_pane_rect.h > ((ui_state.line_height * 2) + (ui_state.top_line_gap * 2)) {
 		y := (info_pane_rect.y + info_pane_rect.h) - (ui_state.top_line_gap * 3)
 
-		draw_text(gfx, "Shift-click and drag to get stats for multiple rectangles", Vec2{stats_pane_x, prev_line(&y, em)}, .PSize, .DefaultFont, text_color)
-		draw_text(gfx, "Click on a rectangle to inspect", Vec2{stats_pane_x, prev_line(&y, em)}, .PSize, .DefaultFont, text_color)
+		draw_text("Shift-click and drag to get stats for multiple rectangles", Vec2{stats_pane_x, prev_line(&y, em)}, .PSize, .DefaultFont, text_color)
+		draw_text("Click on a rectangle to inspect", Vec2{stats_pane_x, prev_line(&y, em)}, .PSize, .DefaultFont, text_color)
 	}
 }
 
-process_multiselect :: proc(gfx: ^GFX_Context, trace: ^Trace, pan_delta: Vec2, dt: f64, ui_state: ^UIState) {
+process_multiselect :: proc( trace: ^Trace, pan_delta: Vec2, dt: f64, ui_state: ^UIState) {
 	full_flamegraph_rect := ui_state.full_flamegraph_rect
 	inner_flamegraph_rect := ui_state.inner_flamegraph_rect
 
@@ -1872,12 +1872,12 @@ process_multiselect :: proc(gfx: ^GFX_Context, trace: ^Trace, pan_delta: Vec2, d
 			x2 := selected_rect.x + selected_rect.w - 1
 			y2 := selected_rect.y + selected_rect.h - 1
 
-			draw_line(gfx, Vec2{x1, y1}, Vec2{x1, y2}, 1, multiselect_color)
-			draw_line(gfx, Vec2{x2, y1}, Vec2{x2, y2}, 1, multiselect_color)
+			draw_line(Vec2{x1, y1}, Vec2{x1, y2}, 1, multiselect_color)
+			draw_line(Vec2{x2, y1}, Vec2{x2, y2}, 1, multiselect_color)
 		}
 
 		multiselect_color.w = 20
-		draw_rect(gfx, selected_rect, multiselect_color)
+		draw_rect(selected_rect, multiselect_color)
 
 		// transform multiselect rect to screen position
 		flopped_rect := Rect{}
@@ -1904,8 +1904,8 @@ process_multiselect :: proc(gfx: ^GFX_Context, trace: ^Trace, pan_delta: Vec2, d
 		text_bg_rect.x = max(text_bg_rect.x, inner_flamegraph_rect.x)
 
 		multiselect_color.w = 180
-		draw_rect(gfx, text_bg_rect, multiselect_color)
-		draw_text(gfx,
+		draw_rect(text_bg_rect, multiselect_color)
+		draw_text(
 			width_text,
 			Vec2{
 				text_bg_rect.x + (em / 2),
@@ -2310,7 +2310,7 @@ process_stats :: proc(trace: ^Trace, ui_state: ^UIState) {
 	}
 }
 
-draw_errorbox :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+draw_errorbox :: proc( trace: ^Trace, ui_state: ^UIState) {
 	inner_flamegraph_rect := ui_state.inner_flamegraph_rect
 
 	msg_width := measure_text(trace.error_message, .PSize, .DefaultFont)
@@ -2321,11 +2321,11 @@ draw_errorbox :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
 	error_rect.h = min(msg_height + (2 * em),  inner_flamegraph_rect.h)
 	error_rect.x = (inner_flamegraph_rect.x + inner_flamegraph_rect.w) - error_rect.w
 
-	draw_rect(gfx, error_rect, error_color)
-	draw_text(gfx, trace.error_message, Vec2{(error_rect.x + (error_rect.w / 2)) - (msg_width / 2), (error_rect.y + (error_rect.h / 2)) - (msg_height / 2)}, .PSize, .DefaultFont, text_color)
+	draw_rect(error_rect, error_color)
+	draw_text(trace.error_message, Vec2{(error_rect.x + (error_rect.w / 2)) - (msg_width / 2), (error_rect.y + (error_rect.h / 2)) - (msg_height / 2)}, .PSize, .DefaultFont, text_color)
 }
 
-draw_trace_view :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt: f64) {
+draw_trace_view :: proc( trace: ^Trace, ui_state: ^UIState, dt: f64) {
 		rect_tooltip_rect = empty_event
 		rect_tooltip_pos = Vec2{}
 		rendered_rect_tooltip = false
@@ -2356,45 +2356,45 @@ draw_trace_view :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt
 
 		clicked_on_rect = false
 
-		draw_flamegraphs(gfx, trace, start_time, end_time, ui_state)
-		draw_minimap(gfx, trace, ui_state)
-		draw_topbars(gfx, trace, start_time, end_time, ui_state)
+		draw_flamegraphs(trace, start_time, end_time, ui_state)
+		draw_minimap(trace, ui_state)
+		draw_topbars(trace, start_time, end_time, ui_state)
 
 		// draw sidelines
-		draw_line(gfx, Vec2{ui_state.side_pad, ui_state.header_rect.h + ui_state.global_timebar_rect.h},       Vec2{ui_state.side_pad, ui_state.info_pane_rect.y}, 1, line_color)
-		draw_line(gfx, Vec2{ui_state.minimap_rect.x, ui_state.header_rect.h + ui_state.global_timebar_rect.h}, Vec2{ui_state.minimap_rect.x, ui_state.info_pane_rect.y}, 1, line_color)
+		draw_line(Vec2{ui_state.side_pad, ui_state.header_rect.h + ui_state.global_timebar_rect.h},       Vec2{ui_state.side_pad, ui_state.info_pane_rect.y}, 1, line_color)
+		draw_line(Vec2{ui_state.minimap_rect.x, ui_state.header_rect.h + ui_state.global_timebar_rect.h}, Vec2{ui_state.minimap_rect.x, ui_state.info_pane_rect.y}, 1, line_color)
 
-		process_multiselect(gfx, trace, pan_delta, dt, ui_state)
+		process_multiselect(trace, pan_delta, dt, ui_state)
 		process_stats(trace, ui_state)
 
-		draw_stats(gfx, trace, ui_state)
+		draw_stats(trace, ui_state)
 		trace.stats.just_started = false
 		if resort_stats {
 			sort_stats(trace)
 			resort_stats = false
 		}
 
-		draw_header(gfx, trace, ui_state)
+		draw_header(trace, ui_state)
 
 		if enable_debug {
-			draw_debug(gfx, ui_state)
+			draw_debug(ui_state)
 		}
 
 		// if there's a rectangle tooltip to render, now's the time.
 		if rendered_rect_tooltip {
-			draw_rect_tooltip(gfx, trace, ui_state)
+			draw_rect_tooltip(trace, ui_state)
 		}
 
 		if trace.error_message != "" {
-			draw_errorbox(gfx, trace, ui_state)
+			draw_errorbox(trace, ui_state)
 		}
 }
 
-draw_textbox :: proc(gfx: ^GFX_Context, pos: Rect, hint_text: string, state: ^TextboxState) {
+draw_textbox :: proc( pos: Rect, hint_text: string, state: ^TextboxState) {
 	p_height  := get_text_height(.PSize, .MonoFont)
 
 	if pt_in_rect(mouse_pos, pos) {
-		set_cursor(gfx, "text")
+		set_cursor("text")
 		if clicked {
 			state.focus = true
 		}
@@ -2402,22 +2402,22 @@ draw_textbox :: proc(gfx: ^GFX_Context, pos: Rect, hint_text: string, state: ^Te
 		state.focus = false
 	}
 
-	draw_rect(gfx, pos, bg_color)
+	draw_rect(pos, bg_color)
 
 	box_outline_color := outline_color
 	if state.focus {
 		box_outline_color = toolbar_color
 	}
-	draw_rect_outline(gfx, pos, 1,  box_outline_color)
+	draw_rect_outline(pos, 1,  box_outline_color)
 
 	text_x := pos.x + (em / 2)
 	text_y := pos.y + (pos.h / 2) - (p_height / 2)
 
 	cur_str := strings.to_string(state.b)
 	if strings.builder_len(state.b) == 0 {
-		draw_text(gfx, hint_text, Vec2{text_x, text_y}, .PSize, .MonoFont, hint_text_color)
+		draw_text(hint_text, Vec2{text_x, text_y}, .PSize, .MonoFont, hint_text_color)
 	} else {
-		draw_text(gfx, cur_str, Vec2{text_x, text_y}, .PSize, .MonoFont, text_color)
+		draw_text(cur_str, Vec2{text_x, text_y}, .PSize, .MonoFont, text_color)
 	}
 
 	// Draw cursor
@@ -2431,34 +2431,34 @@ draw_textbox :: proc(gfx: ^GFX_Context, pos: Rect, hint_text: string, state: ^Te
 			}
 		}
 		cursor_pos := measure_text(strings.to_string(b), .PSize, .MonoFont)
-		draw_line(gfx, Vec2{text_x + cursor_pos, text_y}, Vec2{text_x + cursor_pos, text_y + p_height}, 1, text_color)
+		draw_line(Vec2{text_x + cursor_pos, text_y}, Vec2{text_x + cursor_pos, text_y + p_height}, 1, text_color)
 	}
 }
 
-draw_main_menu :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt: f64) {
-	draw_reduced_header(gfx, trace, ui_state)
+draw_main_menu :: proc(trace: ^Trace, ui_state: ^UIState, dt: f64) {
+	draw_reduced_header(trace, ui_state)
 
 	menu_rect := Rect{0, ui_state.header_rect.h, ui_state.width, ui_state.height - ui_state.header_rect.h}
-	draw_rect(gfx, menu_rect, bg_color)
+	draw_rect(menu_rect, bg_color)
 
 	p_height  := get_text_height(.PSize, .DefaultFont)
 	h1_height := get_text_height(.H1Size, .DefaultFont)
 
 	line_x := menu_rect.w / 3
 	line_y := (menu_rect.h / 3) + menu_rect.y
-	draw_text(gfx, "Run", Vec2{line_x, next_line(&line_y, p_height)}, .H1Size, .DefaultFont, text_color)
-	draw_text(gfx, "Launch and sample a program", Vec2{line_x, next_line(&line_y, h1_height)}, .PSize, .DefaultFont, subtext_color)
+	draw_text("Run", Vec2{line_x, next_line(&line_y, p_height)}, .H1Size, .DefaultFont, text_color)
+	draw_text("Launch and sample a program", Vec2{line_x, next_line(&line_y, h1_height)}, .PSize, .DefaultFont, subtext_color)
 
 	form_w := 30 * em
 	form_h := em + p_height
 	program_input_box := &ui_state.textboxes[.ProgramInput]
-	draw_textbox(gfx, Rect{line_x, line_y, form_w, form_h}, "Path to Program...", program_input_box)
+	draw_textbox(Rect{line_x, line_y, form_w, form_h}, "Path to Program...", program_input_box)
 
 	edge_pad := 1 * em
 	button_height := 2 * em
 	button_width  := 2 * em
 	program_select_rect := Rect{line_x + form_w + edge_pad, next_line(&line_y, form_h), button_height, button_width}
-	if button(gfx, program_select_rect, "\uf15b", "select program", .IconFont, menu_rect.x, menu_rect.w) {
+	if button(program_select_rect, "\uf15b", "select program", .IconFont, menu_rect.x, menu_rect.w) {
 		filename, ok := ui_open_file_dialog()
 		if ok {
 			strings.builder_reset(&program_input_box.b)
@@ -2470,16 +2470,16 @@ draw_main_menu :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt:
 	}
 
 	path_input_box := &ui_state.textboxes[.PathInput]
-	draw_textbox(gfx, Rect{line_x, next_line(&line_y, form_h), form_w, form_h}, "Path to run program...", path_input_box)
+	draw_textbox(Rect{line_x, next_line(&line_y, form_h), form_w, form_h}, "Path to run program...", path_input_box)
 
 	cmdargs_input_box := &ui_state.textboxes[.CmdArgsInput]
-	draw_textbox(gfx, Rect{line_x, next_line(&line_y, form_h), form_w, form_h}, "Command line arguments...", cmdargs_input_box)
+	draw_textbox(Rect{line_x, next_line(&line_y, form_h), form_w, form_h}, "Command line arguments...", cmdargs_input_box)
 
 	sample_button_text := "Start"
 	sample_button_width := measure_text(sample_button_text, .PSize, .DefaultFont) + em
 	full_form_w := form_w + edge_pad + button_width
 	start_sample_rect := Rect{line_x + (full_form_w / 2) - (sample_button_width / 2), line_y, sample_button_width, p_height + (em / 2)}
-	if button(gfx, start_sample_rect, sample_button_text, "", .DefaultFont, menu_rect.x, menu_rect.w) {
+	if button(start_sample_rect, sample_button_text, "", .DefaultFont, menu_rect.x, menu_rect.w) {
 		program_name := strings.to_string(program_input_box.b)
 		program_path := strings.to_string(path_input_box.b)
 		program_args := strings.to_string(cmdargs_input_box.b)
@@ -2488,7 +2488,7 @@ draw_main_menu :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt:
 	}
 }
 
-post_load_cleanup :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) {
+post_load_cleanup :: proc( trace: ^Trace, ui_state: ^UIState) {
 	if trace.event_count == 0 { trace.total_min_time = 0; trace.total_max_time = 1000 }
 	ui_state.multiselecting = false
 	reset_flamegraph_camera(trace, ui_state)
@@ -2501,7 +2501,7 @@ post_load_cleanup :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState) 
 	ui_state.ui_mode = .TraceView
 }
 
-draw_trace_loading :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt: f64) {
+draw_trace_loading :: proc( trace: ^Trace, ui_state: ^UIState, dt: f64) {
 	offset := trace.parser.offset
 	size := trace.total_size
 
@@ -2516,7 +2516,7 @@ draw_trace_loading :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState,
 		load_box.h + pad_size,
 	}
 
-	draw_rect(gfx, load_box, BVec4{30, 30, 30, 255})
+	draw_rect(load_box, BVec4{30, 30, 30, 255})
 	chunk_count := int(rescale(f64(offset), 0, f64(size), 0, 100))
 
 	start_x := load_box.x + pad_size
@@ -2524,7 +2524,7 @@ draw_trace_loading :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState,
 	for i := chunk_count; i >= 0; i -= 1 {
 		cur_x := f64(i %% int(chunk_size))
 		cur_y := f64(i /  int(chunk_size))
-		draw_rect(gfx, Rect{
+		draw_rect(Rect{
 			start_x + (cur_x * chunk_size),
 			start_y + (cur_y * chunk_size),
 			chunk_size - pad_size,
@@ -2535,15 +2535,15 @@ draw_trace_loading :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState,
 	ui_state.render_one_more = true
 
 	if ui_state.post_loading {
-		post_load_cleanup(gfx, trace, ui_state)
+		post_load_cleanup(trace, ui_state)
 	}
 }
 
-draw_sample_running :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState, dt: f64) {
+draw_sample_running :: proc( trace: ^Trace, ui_state: ^UIState, dt: f64) {
 	p_height  := get_text_height(.PSize, .DefaultFont)
 
 	menu_rect := Rect{0, 0, ui_state.width, ui_state.height}
-	draw_rect(gfx, menu_rect, bg_color)
+	draw_rect(menu_rect, bg_color)
 
 	if !trace.requested_stop {
 		edge_pad := 1 * em
@@ -2554,22 +2554,22 @@ draw_sample_running :: proc(gfx: ^GFX_Context, trace: ^Trace, ui_state: ^UIState
 		total_duration := time.tick_since(trace.load_kickoff)
 		time_text := fmt.tprintf("Sampling for %.1f s", time.duration_seconds(total_duration))
 		time_width := measure_text(time_text, .PSize, .DefaultFont)
-		draw_text(gfx, time_text, Vec2{(ui_state.width / 2) - (time_width / 2), (ui_state.height / 2) - (p_height / 2)}, .PSize, .DefaultFont, text_color)
+		draw_text(time_text, Vec2{(ui_state.width / 2) - (time_width / 2), (ui_state.height / 2) - (p_height / 2)}, .PSize, .DefaultFont, text_color)
 		line_y := (ui_state.height / 2) + (p_height / 2) + (2 * em)
 
 		stop_sample_rect := Rect{(ui_state.width / 2) - (sample_button_width / 2), line_y - (button_height / 2), sample_button_width, p_height + (edge_pad / 2)}
-		if button(gfx, stop_sample_rect, sample_button_text, "", .DefaultFont, menu_rect.x, menu_rect.w) {
+		if button(stop_sample_rect, sample_button_text, "", .DefaultFont, menu_rect.x, menu_rect.w) {
 			trace.requested_stop = true
 		}
 	} else {
 		stop_text := "Stopping Sampling..."
 		stop_width := measure_text(stop_text, .PSize, .DefaultFont)
-		draw_text(gfx, stop_text, Vec2{(ui_state.width / 2) - (stop_width / 2), (ui_state.height / 2) - (p_height / 2)}, .PSize, .DefaultFont, text_color)
+		draw_text(stop_text, Vec2{(ui_state.width / 2) - (stop_width / 2), (ui_state.height / 2) - (p_height / 2)}, .PSize, .DefaultFont, text_color)
 	}
 
 	ui_state.render_one_more = true
 
 	if ui_state.post_loading {
-		post_load_cleanup(gfx, trace, ui_state)
+		post_load_cleanup(trace, ui_state)
 	}
 }

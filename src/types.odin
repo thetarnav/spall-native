@@ -4,36 +4,12 @@ import "core:fmt"
 import "core:strings"
 import "core:time"
 import "core:container/lru"
-import k2 "../karl2d"
 
 Vec2  :: [2]f64
 Vec2i :: [2]int
 Vec3  :: [3]f64
 FVec3 :: [3]f32
 BVec4 :: [4]u8
-
-// GFX_Context is Spall's small adapter state. Logical dimensions are UI units; physical dimensions
-// are drawable pixels reported by Karl2D. Mouse coordinates passed to UI code use logical units.
-// `karl2d_state` and every font handle become invalid before shutdown completes. `service_state` is
-// retained OS-service state and is not owned by Karl2D.
-GFX_Context :: struct {
-	physical_size:  Vec2i,
-	logical_size:   Vec2,
-	window_scale:   f64,
-	fullscreen:     bool,
-
-	fonts:          [FontType.LastFont]k2.Font,
-	service_state:  rawptr,
-}
-
-// frontend_physical_dimensions converts logical UI dimensions to drawable pixels. Dimensions are
-// rounded to the nearest pixel; non-positive input produces an uninitialized zero dimension.
-frontend_physical_dimensions :: proc(logical_width, logical_height, scale: f64) -> (int, int) {
-	if logical_width <= 0 || logical_height <= 0 || scale <= 0 {
-		return 0, 0
-	}
-	return int(logical_width*scale + 0.5), int(logical_height*scale + 0.5)
-}
 
 Rect :: struct {x, y, w, h: f64}
 
@@ -117,17 +93,15 @@ UIState :: struct {
 }
 
 FontSize :: enum u8 {
-	PSize = 0,
+	PSize,
 	H1Size,
 	H2Size,
-	LastSize,
 }
 
 FontType :: enum u8 {
-	DefaultFont = 0,
+	DefaultFont,
 	MonoFont,
 	IconFont,
-	LastFont,
 }
 
 SpallError :: enum int {

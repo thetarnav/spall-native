@@ -2,7 +2,6 @@ package main
 
 import "core:strings"
 import "core:os"
-import k2 "../karl2d"
 
 // Platform_Services is application-owned service state.  It deliberately has
 // no window, renderer, or SDL handles, so dialogs and clipboard operations can
@@ -22,12 +21,6 @@ get_clipboard :: proc() -> string {
 
 set_clipboard :: proc(text: string) {
 }
-
-// Text callers predate Karl2D and do not receive a context.  The lifecycle
-// adapter updates this pointer on creation and clears it during shutdown.
-platform_fonts: [FontType.LastFont]k2.Font
-platform_frontend_ready := false
-platform_font_scale := f64(1)
 
 get_system_color :: proc() -> bool { return false }
 
