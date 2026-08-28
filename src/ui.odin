@@ -9,9 +9,6 @@ import "core:unicode/utf8"
 
 import k2 "../karl2d"
 
-// UI service adapters keep retained platform services outside the renderer.
-// They also provide small, deterministic seams for cancellation and malformed
-// input without changing logical UI geometry or draw ordering.
 ui_dialog_selection :: proc(accepted: bool, value: string) -> (string, bool) {
 	return platform_dialog_result(accepted, value)
 }

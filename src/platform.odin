@@ -3,11 +3,6 @@ package main
 import "core:strings"
 import "core:os"
 
-// Platform_Services is application-owned service state.  It deliberately has
-// no window, renderer, or SDL handles, so dialogs and clipboard operations can
-// survive frontend replacement and recover from service failures.
-// platform_dialog_result is the neutral contract used by OS dialog adapters:
-// cancellation or an empty selection never becomes an application update.
 platform_dialog_result :: proc(accepted: bool, value: string) -> (string, bool) {
 	if !accepted || len(value) == 0 {
 		return "", false

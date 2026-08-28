@@ -6,8 +6,6 @@ import la "core:math/linalg"
 
 import k2 "../karl2d"
 
-// Sole Spall-facing Karl2D boundary.
-
 create_context :: proc(title: string, width, height: int) {
 	k2.init(width, height, title, options={
         window_mode = .Windowed_Resizable,
