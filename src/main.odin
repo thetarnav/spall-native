@@ -244,8 +244,7 @@ main :: proc() {
 	clicked_t = time.now()
 	ui_state.ui_mode = open_mode
 
-	thread_count := 1//max(os.processor_core_count() - 1, 1)
-	loader_init(&loader, thread_count)
+	loader_init(&loader, max(os.get_processor_core_count()-1, 1))
 	trace := new(Trace)
 	init_trace(trace)
 
