@@ -1,3 +1,6 @@
 [submodule "karl2d"]
 	path = karl2d
 	url = git@github.com:karl-zylinski/karl2d.git
+[submodule "pxui"]
+	path = pxui
+	url = git@github.com:thetarnav/pxui.git
