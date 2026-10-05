@@ -3,11 +3,9 @@ package main
 import "base:intrinsics"
 
 import "core:fmt"
-import "core:strings"
-import "core:slice"
-import "core:mem"
 import "core:os"
-import "core:math"
+import "core:container/queue"
+
 import "formats:spall_fmt"
 
 as_get_next_buffer :: proc(trace: ^Trace, chunk: []u8, buffer_header: ^spall_fmt.Auto_Buffer_Header) -> BinaryState {
@@ -47,7 +45,7 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
     type_byte := ((^u8)(raw_data(data_start))^)
     type_tag := type_byte >> 6
 
-    i : i64 = 1
+    i: i64 = 1
     switch type_tag {
 	case 0: // MicroBegin
 		dt_size     := i64(1 << ((0b00_11_00_00 & type_byte) >> 4))
@@ -72,8 +70,8 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 		//fmt.printf("B | ts: %v -- dt: %v || max time: %v\n", timestamp, dt, thread.max_time)
 
 		if thread.max_time > timestamp {
-			post_error(trace, 
-				"Woah, time-travel? You just had a begin event that started before a previous one; [pid: %d, tid: %d, addr: 0x%x, event_count: %d]", 
+			post_error(trace,
+				"Woah, time-travel? You just had a begin event that started before a previous one; [pid: %d, tid: %d, addr: 0x%x, event_count: %d]",
 				0, thread.id, id, trace.event_count)
 			return .Failure
 		}
@@ -96,7 +94,7 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 		}
 
 		ev_idx := len(depth.events)-1
-		stack_push_back(&thread.bande_q, ev_idx)
+		queue.push(&thread.bande_q, ev_idx)
 		trace.event_count += 1
 
 		p.pos += event_sz
@@ -113,7 +111,7 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 		//fmt.printf("E | %v -- dt: %v\n", ts, dt)
 
 		if thread.bande_q.len > 0 {
-			jev_idx := stack_pop_back(&thread.bande_q)
+			jev_idx := queue.pop_back(&thread.bande_q)
 			thread.current_depth -= 1
 
 			depth := &thread.depths[thread.current_depth]
@@ -126,13 +124,13 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 
 			if thread.bande_q.len > 0 {
 				parent_depth := &thread.depths[thread.current_depth - 1]
-				parent_ev_idx := stack_peek_back(&thread.bande_q)
+				parent_ev_idx := queue.get(&thread.bande_q, queue.len(thread.bande_q)-1)
 
 				pev := &parent_depth.events[parent_ev_idx]
 				pev.self_time += jev.duration
 			}
 		}
-		
+
 		current_time^ = ts
 		p.pos += event_sz
 	case 2: // Other Events
@@ -147,8 +145,8 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 			if chunk_pos(p) + min_event_sz > i64(len(chunk)) {
 				return .PartialRead
 			}
-			
-			i : i64 = 1
+
+			i: i64 = 1
 			dt := pull_uval(chunk[chunk_pos(p)+i:], int(dt_size));    i += dt_size
 			name_len := pull_uval(chunk[chunk_pos(p)+i:], int(name_size)); i += name_size
 			args_len := pull_uval(chunk[chunk_pos(p)+i:], int(arg_size));  i += arg_size
@@ -168,8 +166,8 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 
 			//fmt.printf("MB | %v -- dt: %v\n", timestamp, dt)
 			if thread.max_time > timestamp {
-				post_error(trace, 
-					"Woah, time-travel? You just had a begin event that started before a previous one; [pid: %d, tid: %d, name: %s, event_count: %d]", 
+				post_error(trace,
+					"Woah, time-travel? You just had a begin event that started before a previous one; [pid: %d, tid: %d, name: %s, event_count: %d]",
 					0, thread.id, name_str, trace.event_count)
 				return .Failure
 			}
@@ -191,7 +189,7 @@ as_parse_next_event :: proc(trace: ^Trace, chunk: []u8, process: ^Process, threa
 			}
 
 			ev_idx := len(depth.events)-1
-			stack_push_back(&thread.bande_q, ev_idx)
+			queue.push(&thread.bande_q, ev_idx)
 			trace.event_count += 1
 
 			p.pos += i
@@ -296,11 +294,11 @@ as_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 	// cleanup unfinished events
 	for &process in trace.processes {
 		for &thread in process.threads {
-			assert(thread.bande_q.len == thread.current_depth)
+			assert(queue.len(thread.bande_q) == thread.current_depth)
 			process.min_time = min(process.min_time, thread.min_time)
 
 			for thread.current_depth > 0 {
-				jev_idx := stack_pop_back(&thread.bande_q)
+				jev_idx := queue.pop_back(&thread.bande_q)
 				thread.current_depth -= 1
 				ev_depth := thread.current_depth
 
@@ -316,7 +314,7 @@ as_parse :: proc(trace: ^Trace, fd: ^os.File, header_size: i64) -> bool {
 
 				if thread.current_depth > 0 {
 					parent_depth := &thread.depths[ev_depth - 1]
-					parent_ev_idx := stack_peek_back(&thread.bande_q)
+					parent_ev_idx := queue.get(&thread.bande_q, queue.len(thread.bande_q)-1)
 
 					pev := &parent_depth.events[parent_ev_idx]
 					pev.self_time += duration

@@ -1,0 +1,275 @@
+package main
+
+import "core:time"
+import "core:fmt"
+import la "core:math/linalg"
+
+import k2 "../karl2d"
+
+create_context :: proc(title: string, width, height: int) {
+	k2.init(width, height, title, options={
+        window_mode = .Windowed_Resizable,
+    })
+	karl2d_coords_refresh_gfx()
+	if !karl2d_load_fonts() {
+		karl2d_release_fonts()
+		k2.shutdown()
+		return
+	}
+	return
+}
+
+shutdown_context :: proc() {
+	karl2d_release_fonts()
+	k2.shutdown()
+}
+
+get_events :: proc (block: bool) -> (events: []k2.Event, ok: bool) {
+
+    update_frontend() or_return
+
+	for _ in 0..<4 {
+		events = k2.get_events()
+
+        if len(events) == 0 {
+            if !block do return {}, true
+
+            k2.present() // without this k2 never wakes up
+
+            time.sleep(1 * time.Millisecond)
+            update_frontend() or_return
+            continue
+        }
+        return events, true
+	}
+
+    return {}, true
+}
+
+karl2d_current_coords :: proc() -> Karl2D_Coords {
+	return karl2d_coords_make(Vec2i(physical_size), window_scale)
+}
+
+update_frontend :: proc() -> bool {
+	running := k2.update()
+	karl2d_coords_refresh_gfx()
+	return running
+}
+
+is_down_mouse   :: proc () -> bool {return k2.mouse_button_is_held(.Left)}
+went_down_mouse :: proc () -> bool {return k2.mouse_button_went_down(.Left)}
+went_up_mouse   :: proc () -> bool {return k2.mouse_button_went_up(.Left)}
+is_down_alt     :: proc () -> bool {return k2.key_is_held(.Left_Alt)     || k2.key_is_held(.Right_Alt)}
+is_down_shift   :: proc () -> bool {return k2.key_is_held(.Left_Shift)   || k2.key_is_held(.Right_Shift)}
+is_down_ctrl    :: proc () -> bool {return k2.key_is_held(.Left_Control) || k2.key_is_held(.Right_Control)}
+is_down_super   :: proc () -> bool {return k2.key_is_held(.Left_Super)   || k2.key_is_held(.Right_Super)}
+
+set_fullscreen :: proc(active: bool) {
+	mode := k2.Window_Mode.Windowed
+	if active do mode = .Borderless_Fullscreen
+	k2.set_window_mode(mode)
+	fullscreen = active
+	karl2d_coords_refresh_gfx()
+}
+
+set_cursor :: proc(name: string) {
+	cursor := k2.Standard_Cursor.Default
+	if name == "pointer" { cursor = .Hand }
+	if name == "text" { cursor = .Text }
+	k2.set_cursor(cursor)
+    is_hovering = name != ""
+}
+reset_cursor :: proc() {
+	set_cursor("")
+}
+
+// Physical dimensions are drawable pixels; logical dimensions are UI units.
+Karl2D_Coords :: struct {
+	physical_size:   Vec2i,
+	logical_size:    Vec2,
+	window_scale:    f64,
+}
+
+karl2d_coords_make :: proc(physical_size: Vec2i, window_scale: f64) -> Karl2D_Coords {
+	coords := Karl2D_Coords{}
+	karl2d_coords_update(&coords, physical_size, window_scale)
+	return coords
+}
+
+karl2d_coords_update :: proc(coords: ^Karl2D_Coords, physical_size: Vec2i, window_scale: f64) {
+	coords.physical_size = la.max(physical_size, 0)
+	coords.window_scale  = window_scale > 0 ? window_scale : 1.0
+	coords.logical_size  = Vec2(coords.physical_size) / coords.window_scale
+}
+
+karl2d_coords_refresh_gfx :: proc() {
+	coords := karl2d_coords_make(Vec2i(k2.get_screen_size()), f64(k2.get_window_scale()))
+	physical_size = coords.physical_size
+	logical_size  = coords.logical_size
+	window_scale  = coords.window_scale
+}
+
+karl2d_coords_logical_to_physical :: proc(coords: Karl2D_Coords, logical: Vec2) -> Vec2 {
+	return logical * coords.window_scale
+}
+
+karl2d_coords_physical_to_logical :: proc(coords: Karl2D_Coords, physical: Vec2) -> Vec2 {
+	return physical / coords.window_scale
+}
+
+// Deltas have no origin and therefore use the same scale without translation.
+karl2d_coords_physical_delta_to_logical :: proc(coords: Karl2D_Coords, delta: Vec2) -> Vec2 {
+	return delta / coords.window_scale
+}
+
+karl2d_coords_logical_rect_to_physical :: proc(coords: Karl2D_Coords, logical: Rect) -> Rect {
+	return Rect{
+		x = logical.x * coords.window_scale,
+		y = logical.y * coords.window_scale,
+		w = logical.w * coords.window_scale,
+		h = logical.h * coords.window_scale,
+	}
+}
+
+karl2d_coords_physical_rect_to_logical :: proc(coords: Karl2D_Coords, physical: Rect) -> Rect {
+	return Rect{
+		x = physical.x / coords.window_scale,
+		y = physical.y / coords.window_scale,
+		w = physical.w / coords.window_scale,
+		h = physical.h / coords.window_scale,
+	}
+}
+
+Edge :: struct {start, end: Vec2}
+
+karl2d_color :: proc(color: BVec4) -> k2.Color {
+	// Karl2D consumes straight RGBA8. Keep UI colors unchanged at this boundary.
+	return k2.Color{color[0], color[1], color[2], color[3]}
+}
+
+karl2d_draw_scale :: proc() -> f64 {
+	return window_scale if window_scale > 0 else 1
+}
+
+karl2d_rect_geometry :: proc(rect: Rect, scale: f64) -> k2.Rect {
+	return {
+		x = f32(rect.x * scale),
+		y = f32(rect.y * scale),
+		w = f32(rect.w * scale),
+		h = f32(rect.h * scale),
+	}
+}
+
+karl2d_line_geometry :: proc(start, end: Vec2, width, scale: f64) -> (k2.Vec2, k2.Vec2, f32) {
+	return k2.Vec2{f32(start.x * scale), f32(start.y * scale)},
+		k2.Vec2{f32(end.x * scale), f32(end.y * scale)},
+		f32(width * scale)
+}
+
+karl2d_outline_edges :: proc(rect: Rect, width: f64, inset: bool) -> [4]Edge {
+	x1, y1 := rect.x, rect.y
+	x2, y2 := rect.x + rect.w, rect.y + rect.h
+	if inset {
+		x1 += width
+		y1 += width
+		x2 -= width
+		y2 -= width
+	}
+	return {
+		{{x1, y1}, {x2, y1}},
+		{{x1, y1}, {x1, y2}},
+		{{x2, y1}, {x2, y2}},
+		{{x1, y2}, {x2, y2}},
+	}
+}
+
+draw_rect :: proc(rect: Rect, color: BVec4) {
+	scale := karl2d_draw_scale()
+	k2.draw_rect(karl2d_rect_geometry(rect, scale), karl2d_color(color))
+}
+
+draw_line :: proc(start, end: Vec2, width: f64, color: BVec4) {
+	scale := karl2d_draw_scale()
+	physical_start, physical_end, physical_width := karl2d_line_geometry(start, end, width, scale)
+	k2.draw_line(physical_start, physical_end, physical_width, karl2d_color(color))
+}
+
+draw_rect_outline :: proc(rect: Rect, width: f64, color: BVec4) {
+	for edge in karl2d_outline_edges(rect, width, false) {
+		draw_line(edge.start, edge.end, width, color)
+	}
+}
+
+draw_rect_inline :: proc(rect: Rect, width: f64, color: BVec4) {
+	for edge in karl2d_outline_edges(rect, width, true) {
+		draw_line(edge.start, edge.end, width, color)
+	}
+}
+
+karl2d_load_font :: proc(kind: FontType, data: []u8, name: string) -> bool {
+	if len(data) == 0 {
+		if len(data) == 0 do fmt.eprintln("Karl2D font data missing: ", name)
+		return false
+	}
+	handle := k2.load_dynamic_font_from_bytes(data)
+	if handle == k2.FONT_NONE {
+		fmt.eprintln("Karl2D font failed to load: ", name)
+		return false
+	}
+	fonts[kind] = handle
+	return true
+}
+
+karl2d_release_fonts :: proc() {
+	for &font in fonts {
+		if font != k2.FONT_NONE {
+			k2.destroy_font(font)
+			font = k2.FONT_NONE
+		}
+	}
+}
+
+karl2d_load_fonts :: proc() -> bool {
+	sans_loaded  := karl2d_load_font(.DefaultFont, #load("../fonts/Montserrat-Regular.ttf"),  "Montserrat-Regular.ttf")
+	mono_loaded  := karl2d_load_font(.MonoFont,    #load("../fonts/FiraMono-Regular.ttf"),    "FiraMono-Regular.ttf")
+	icons_loaded := karl2d_load_font(.IconFont,    #load("../fonts/fontawesome-webfont.ttf"), "fontawesome-webfont.ttf")
+	return sans_loaded && mono_loaded && icons_loaded
+}
+
+karl2d_font_handle_valid :: proc(font: k2.Font) -> bool { return font != k2.FONT_NONE }
+
+karl2d_font_size :: proc(scale: FontSize, dpr: f64) -> f32 {
+	if dpr <= 0 { return 0 }
+	#partial switch scale {
+	case .PSize:  return f32(p_height * dpr)
+	case .H1Size: return f32(h1_height * dpr)
+	case .H2Size: return f32(h2_height * dpr)
+	}
+	return 0
+}
+
+get_text_height :: proc(scale: FontSize, font: FontType) -> f64 {
+	_ = font
+	#partial switch scale {
+	case .PSize:  return p_height
+	case .H1Size: return h1_height
+	case .H2Size: return h2_height
+	}
+	return 0
+}
+
+measure_text :: proc(str: string, scale: FontSize, font_type: FontType) -> f64 {
+	if len(str) == 0 do return 0
+	font := fonts[font_type]
+	if !karl2d_font_handle_valid(font) || window_scale <= 0 { return 0 }
+	return f64(k2.measure_text(str, karl2d_font_size(scale, window_scale), font).x) / window_scale
+}
+
+draw_text :: proc(str: string, pos: Vec2, scale: FontSize, font_type: FontType, color: BVec4) {
+	if len(str) == 0 do return
+	font := fonts[font_type]
+	if !karl2d_font_handle_valid(font) { return }
+	dpr := window_scale
+	if dpr <= 0 { dpr = 1 }
+	k2.draw_text(str, k2.Vec2{f32(pos.x * dpr), f32(pos.y * dpr)}, karl2d_font_size(scale, dpr), k2.Color(color), font)
+}

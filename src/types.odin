@@ -3,30 +3,16 @@ package main
 import "core:fmt"
 import "core:strings"
 import "core:time"
+import "core:container/queue"
 import "core:container/lru"
 
-Vec2 :: [2]f64
-FVec2 :: [2]f32
-
-Vec3 :: [3]f64
+Vec2  :: [2]f64
+Vec2i :: [2]int
+Vec3  :: [3]f64
 FVec3 :: [3]f32
-
-FVec4 :: [4]f32
 BVec4 :: [4]u8
 
-IRect :: struct {//[4]i32
-	x: i32,
-	y: i32,
-	w: i32,
-	h: i32,
-}
-
-Rect :: struct {
-	x: f64,
-	y: f64,
-	w: f64,
-	h: f64,
-}
+Rect :: struct {x, y, w, h: f64}
 
 TextboxState :: struct {
 	focus: bool,
@@ -107,44 +93,16 @@ UIState :: struct {
 	textboxes: map[TextboxKind]TextboxState,
 }
 
-DrawRect :: struct #packed {
-	pos: FVec4,
-	color: BVec4,
-	uv: FVec2,
-}
-TextRect :: struct {
-	str: string,
-	scale: FontSize,
-	type: FontType,
-	pos: FVec2,
-	color: BVec4,
-}
-TextRectArr :: [dynamic]TextRect
-
 FontSize :: enum u8 {
-	PSize = 0,
+	PSize,
 	H1Size,
 	H2Size,
-	LastSize,
 }
 
 FontType :: enum u8 {
-	DefaultFont = 0,
+	DefaultFont,
 	MonoFont,
 	IconFont,
-	LastFont,
-}
-
-Font_LRU_Key :: struct #packed {
-	size: FontSize,
-	type: FontType,
-	str: string,
-}
-
-Font_LRU_Text :: struct {
-	handle: u32,
-	width: i32,
-	height: i32,
 }
 
 SpallError :: enum int {
@@ -376,22 +334,22 @@ Depth :: struct {
 }
 
 Thread :: struct {
-	min_time: i64,
-	max_time: i64,
+	min_time:      i64,
+	max_time:      i64,
 	current_depth: int,
 
-	id: u32,
-	name: u64,
+	id:            u32,
+	name:          u64,
 
-	in_stats: bool,
+	in_stats:      bool,
 
-	events: [dynamic]Event,
-	depths: [dynamic]Depth,
-	instants: [dynamic]Instant,
+	events:        [dynamic]Event,
+	depths:        [dynamic]Depth,
+	instants:      [dynamic]Instant,
 
-	bande_q: Stack(int),
-	zero_patchup: i64,
-	//last_dt: i64,
+	bande_q:       queue.Queue(int),
+	zero_patchup:  i64,
+	//last_dt:     i64,
 }
 
 Process :: struct {
@@ -409,7 +367,7 @@ Process :: struct {
 
 init_process :: proc(process_id: u32) -> Process {
 	return Process{
-		min_time = max(i64), 
+		min_time = max(i64),
 		id = process_id,
 		in_stats = true,
 		thread_map = vh_init(),
@@ -432,7 +390,7 @@ get_proc_name :: proc(trace: ^Trace, process: ^Process) -> string {
 
 init_thread :: proc(thread_id: u32) -> Thread {
 	t := Thread{
-		min_time = max(i64), 
+		min_time = max(i64),
 		zero_patchup = -1,
 		//last_dt = -1,
 		id = thread_id,
@@ -441,7 +399,7 @@ init_thread :: proc(thread_id: u32) -> Thread {
 		depths = make([dynamic]Depth),
 		instants = make([dynamic]Instant),
 	}
-	stack_init(&t.bande_q)
+	queue.init(&t.bande_q)
 	return t
 }
 free_thread :: proc(thread: ^Thread) {
@@ -460,38 +418,4 @@ get_thread_name :: proc(trace: ^Trace, thread: ^Thread) -> string {
 	} else {
 		return fmt.tprintf("TID: %d", thread.id)
 	}
-}
-
-Stack :: struct($T: typeid) {
-	arr: [dynamic]T,
-	len: int,
-}
-stack_init :: proc(s: ^$Q/Stack($T), allocator := context.allocator) {
-	s.arr = make([dynamic]T, 16, allocator)
-	s.len = 0
-}
-stack_free :: proc(s: ^$Q/Stack($T)) {
-	delete(s.arr)
-}
-stack_push_back :: proc(s: ^$Q/Stack($T), elem: T) #no_bounds_check {
-	if s.len >= cap(s.arr) {
-		new_capacity := max(8, len(s.arr)*2)
-		non_zero_resize(&s.arr, new_capacity)
-	}
-	s.arr[s.len] = elem
-	s.len += 1
-}
-stack_pop_back :: proc(s: ^$Q/Stack($T)) -> T #no_bounds_check {
-	s.len -= 1
-	return s.arr[s.len]
-}
-stack_peek_back :: proc(s: ^$Q/Stack($T)) -> T #no_bounds_check { return s.arr[s.len - 1] }
-stack_clear :: proc(s: ^$Q/Stack($T)) { s.len = 0 }
-
-print_stack :: proc(s: ^$Q/Stack($T)) {
-	fmt.printf("Stack{{\n")
-	for i:= 0; i < s.len; i += 1 {
-		fmt.printf("%#v\n", s.arr[i])
-	}
-	fmt.printf("}}\n")
 }
