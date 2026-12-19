@@ -581,7 +581,7 @@ _x11_get_window_property :: proc(
 	type: xlib.Atom,
 	val: ^rawptr,
 ) -> uint {
-	data: rawptr
+	data: [^]byte
 	actual_type: xlib.Atom
 	actual_fmt: i32
 	item_count, bytes_after: uint
